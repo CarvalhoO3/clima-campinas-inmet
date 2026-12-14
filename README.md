@@ -2,7 +2,7 @@
 
 Português | [English](README.en.md)
 
-**Pergunta:** Campinas está ficando mais quente e mais seca, e em que meses isso pesa para quem planeja energia, lavoura e entregas?
+**Pergunta:** a região de Campinas (medida pela estação do INMET em Itapira) está ficando mais quente e mais seca, e em que meses isso pesa para quem planeja energia, lavoura e entregas?
 
 ## Resultado em 30 segundos
 
@@ -123,7 +123,9 @@ O mesmo arquivo compara cada ano com a média dos anos anteriores usando `ROWS B
 
 Para cada ano aproveitado há um número: quanto a média das máximas ficou acima ou abaixo do normal. A regressão traça a reta que melhor passa por esses 15 pontos. A inclinação da reta, vezes 10, é o quanto a temperatura sobe por década. O intervalo de 95% é a faixa em que a inclinação verdadeira deve estar, dado o quanto os anos variam em volta da reta. Como a faixa inteira (0,62 a 1,57 °C) fica acima de zero, dá para dizer que as máximas subiram nesse período. O valor-p, menor que 0,001, diz o mesmo: uma subida desse tamanho seria muito improvável se a temperatura estivesse parada e só variasse ao acaso. A reta explica 66% da variação entre os anos (R² de 0,66). Na temperatura média, o intervalo vai de -0,15 a 0,55 °C e inclui o zero: ali a subida não é clara.
 
-A conta está no `analise.py` (função `regressao`, com a distribuição t de Student escrita à mão), e os números saem em `resultados/08_tendencia.csv` e em `resultados/numeros.json` (`tend_max`, `tend_max_ic_min`, `tend_max_ic_max`, `tend_max_p`, `tend_max_r2`).
+A regressão supõe que o erro de um ano não depende do erro do ano anterior. Se um ano quente puxasse o seguinte (autocorrelação positiva), o intervalo de 95% sairia otimista, mais estreito do que deveria. Conferi os resíduos em ordem de ano: a autocorrelação com defasagem 1 deu -0,43 e o Durbin-Watson, 2,83 (perto de 2 quer dizer sem autocorrelação; abaixo de 2, positiva). Não há sinal de autocorrelação positiva, então o intervalo não parece otimista por esse motivo. O valor negativo indica anos que alternam acima e abaixo da reta. Com só 15 anos, e o salto de 2019 para 2023 por causa dos anos sem medição, esse teste tem pouca força.
+
+A conta está no `analise.py` (função `regressao`, com a distribuição t de Student escrita à mão), e os números saem em `resultados/08_tendencia.csv` e em `resultados/numeros.json` (`tend_max`, `tend_max_ic_min`, `tend_max_ic_max`, `tend_max_p`, `tend_max_r2`, `tend_max_autocorr`, `tend_max_dw`).
 
 ![Média das máximas de cada ano contra o normal, com reta de tendência](graficos/anomalia_anual.png)
 
@@ -142,8 +144,8 @@ Números gerados pelo `analise.py` (também em `resultados/conclusoes.md`):
 
 ## Recomendação para quem planeja em Campinas
 
-- **Energia:** distribuidoras como a CPFL podem esperar mais tardes de calor forte, com o uso de ar-condicionado em alta, nos meses que o calendário marca (janeiro, fevereiro, setembro, outubro e dezembro). Vale tirar a manutenção programada da rede desses meses e reforçar a previsão de carga neles.
-- **Agro:** para quem planta ou pesquisa no entorno, como a Syngenta e os produtores da região, o ar seco vai de julho a outubro, e a maior sequência sem chuva da série chegou a 63 dias (junho a agosto de 2017). É a janela para irrigação, prevenção de queimadas e plantio só com água garantida.
+- **Energia:** distribuidoras de energia podem esperar mais tardes de calor forte, com o uso de ar-condicionado em alta, nos meses que o calendário marca (janeiro, fevereiro, setembro, outubro e dezembro). Vale tirar a manutenção programada da rede desses meses e reforçar a previsão de carga neles.
+- **Agro:** para quem planta ou pesquisa no entorno, como os produtores da região, o ar seco vai de julho a outubro, e a maior sequência sem chuva da série chegou a 63 dias (junho a agosto de 2017). É a janela para irrigação, prevenção de queimadas e plantio só com água garantida.
 - **Logística:** chuva forte de novembro a março pede folga nos prazos e rotas alternativas. Nos meses de calor forte, carga sensível precisa de refrigeração e as equipes de rua, de pausas e água.
 
 O calendário completo está em `resultados/09_calendario_risco.csv` e na seção "Planejar" do painel.

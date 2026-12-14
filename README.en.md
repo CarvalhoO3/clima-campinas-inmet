@@ -2,7 +2,7 @@
 
 [Português](README.md) | English
 
-**Question:** is the Campinas region getting hotter and drier, and in which months does it matter for people who plan energy, farming and deliveries?
+**Question:** is the Campinas region (measured at the INMET station in Itapira) getting hotter and drier, and in which months does it matter for people who plan energy, farming and deliveries?
 
 ## Result in 30 seconds
 
@@ -24,7 +24,7 @@
 
 - Python reads the zip files without extracting them and loads the hourly readings into SQLite.
 - 8 commented SQL queries in [`sql/`](sql/) turn hours into days, months and years, with CTEs and window functions (`ROW_NUMBER`, `AVG ... OVER`). Missing months are handled by comparing each month with the same month in other years.
-- A linear regression in Python, with a 95% confidence interval and p-value, measures the trend per decade.
+- A linear regression in Python, with a 95% confidence interval and p-value, measures the trend per decade. The residuals show no positive autocorrelation (lag-1 autocorrelation -0.43, Durbin-Watson 2.83), so the interval does not look too optimistic for that reason, although 15 years give this check little power.
 - Output: 9 tables in [`resultados/`](resultados/), 6 charts in [`graficos/`](graficos/), `numeros.json` and a one-page dashboard.
 
 ## Limits

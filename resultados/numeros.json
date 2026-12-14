@@ -20,6 +20,8 @@
     "tend_max_ic_max": "1,57",
     "tend_max_p": "menor que 0,001",
     "tend_max_r2": "0,66",
+    "tend_max_autocorr": "-0,43",
+    "tend_max_dw": "2,83",
     "tend_med": "+0,20",
     "tend_med_ic_min": "-0,15",
     "tend_med_ic_max": "0,55",

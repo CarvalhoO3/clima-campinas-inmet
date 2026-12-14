@@ -227,9 +227,15 @@ def regressao(anos, valores):
     t = b / erro_b
     margem = t_critico(n - 2) * erro_b
     r2 = 1 - (residuos ** 2).sum() / ((y - y.mean()) ** 2).sum()
+    # resíduos em ordem de ano: se um ano se parece com o anterior (autocorrelação), o
+    # intervalo de 95% fica estreito demais. Durbin-Watson perto de 2 = sem autocorrelação.
+    e = residuos - residuos.mean()
+    autocorr = (e[1:] * e[:-1]).sum() / (e ** 2).sum()
+    durbin_watson = (np.diff(residuos) ** 2).sum() / (residuos ** 2).sum()
     return {"n_anos": n, "inclinacao_decada": round(b * 10, 2),
             "ic95_min": round((b - margem) * 10, 2), "ic95_max": round((b + margem) * 10, 2),
             "valor_p": round(2 * (1 - t_acumulada(abs(t), n - 2)), 4), "r2": round(r2, 2),
+            "autocorr_residuos_lag1": round(autocorr, 2), "durbin_watson": round(durbin_watson, 2),
             "intercepto": a, "inclinacao_ano": b}
 
 
@@ -471,6 +477,8 @@ def calcular_numeros(r, tend, risco, estacoes):
         "tend_max_ic_min": br(tmax["ic95_min"], 2), "tend_max_ic_max": br(tmax["ic95_max"], 2),
         "tend_max_p": valor_p(tmax["valor_p"]),
         "tend_max_r2": br(tmax["r2"], 2),
+        "tend_max_autocorr": br(tmax["autocorr_residuos_lag1"], 2),
+        "tend_max_dw": br(tmax["durbin_watson"], 2),
         "tend_med": sinal(tmed["inclinacao_decada"], 2),
         "tend_med_ic_min": br(tmed["ic95_min"], 2), "tend_med_ic_max": br(tmed["ic95_max"], 2),
         "tend_med_p": valor_p(tmed["valor_p"]),
