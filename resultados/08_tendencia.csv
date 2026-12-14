@@ -1,0 +1,5 @@
+﻿estacao,medida,coluna,n_anos,inclinacao_decada,ic95_min,ic95_max,valor_p,r2
+A739,média das máximas,anomalia_maximas,15,1.1,0.62,1.57,0.0002,0.66
+A739,temperatura média,anomalia_media,15,0.2,-0.15,0.55,0.2412,0.1
+A739,média das mínimas,anomalia_minimas,15,-0.36,-0.76,0.04,0.0764,0.22
+A726,média das máximas,anomalia_maximas,15,0.81,0.24,1.39,0.0091,0.42

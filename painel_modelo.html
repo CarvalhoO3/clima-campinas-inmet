@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clima da região de Campinas: mais quente, mais seco e quando pesa | Luan Carvalho</title>
+<meta name="description" content="Painel com $n_anos anos de medições horárias do INMET perto de Campinas/SP ($periodo): tendência de temperatura, dias de calor, ar seco, chuva e calendário de risco.">
+<meta name="theme-color" content="#ECEEE9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+<style>
+/* Mesma família visual do portfólio (carvalhoo3.github.io): papel frio, tinta grafite,
+   cobalto para ação e marca-texto amarelo só no dado que importa.
+   Detalhe próprio deste painel: o calendário de calor mês x ano. */
+:root {
+  --papel: #ECEEE9;
+  --papel-2: #E1E5DE;
+  --folha: #F7F8F5;
+  --tinta: #18202D;
+  --grafite: #475163;
+  --linha: rgba(24, 32, 45, 0.16);
+  --linha-forte: rgba(24, 32, 45, 0.32);
+  --cobalto: #2B45D8;
+  --cobalto-escuro: #1F34AE;
+  --marca-texto: #F2C230;
+  --abaixo: #7D8696;
+
+  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --pequeno: 0.875rem;
+  --mini: 0.8125rem;
+  --titulo: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+  --display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --numero: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+
+  --margem: clamp(1rem, 0.5rem + 2.6vw, 3rem);
+  --largura: 78rem;
+  --espaco-secao: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --raio: 6px;
+
+  --saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --rapido: 180ms;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font-family: var(--fonte); font-size: var(--texto); line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+/* números tabulares só onde os valores se alinham (nesta fonte a pontuação também fica larga) */
+td.num { font-variant-numeric: tabular-nums; }
+::selection { background: var(--marca-texto); color: var(--tinta); }
+a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
+.pular { position: absolute; left: 1rem; top: -4rem; z-index: 30; background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none; }
+.pular:focus { top: 1rem; color: var(--papel); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Cabeçalho */
+.cabecalho {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.4rem var(--margem);
+  background: color-mix(in srgb, var(--papel) 86%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+.marca { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; color: var(--tinta); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.marca:hover { color: var(--tinta); }
+.marca small { font-size: 1em; font-weight: 500; color: var(--grafite); }
+.cabecalho nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.7rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
+.cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
+.nav-secao { display: none; }
+@media (min-width: 52rem) { .nav-secao { display: list-item; } }
+@media (max-width: 24rem) { .marca small { display: none; } }
+
+.miolo { max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); }
+
+/* Topo */
+.topo { padding: clamp(2rem, 1.5rem + 3vw, 4rem) 0 0; }
+.sobrelinha { margin: 0 0 0.9rem; font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.topo h1 { font-size: var(--display); letter-spacing: -0.045em; line-height: 0.98; max-width: 20ch; margin-bottom: 1.1rem; }
+.lide { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.3125rem); line-height: 1.45; max-width: 52ch; }
+.grifo {
+  background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 92%, transparent 92%);
+  padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* Indicadores */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); margin: 2rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.indicadores li { display: grid; gap: 0.3rem; align-content: start; padding: 1.25rem 1.25rem 1.25rem 0; border-bottom: 1px solid var(--linha); }
+.ind-rotulo { font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.ind-valor { font-size: var(--numero); font-weight: 750; letter-spacing: -0.04em; line-height: 1; }
+.ind-valor small { font-size: 0.5em; letter-spacing: 0; font-weight: 600; margin-left: 0.15em; }
+.ind-contexto { font-size: var(--mini); color: var(--grafite); line-height: 1.45; max-width: 28ch; }
+
+/* Seções: pergunta e resposta à esquerda, a prova à direita */
+.secao { display: grid; gap: 1.25rem 2.5rem; padding-top: var(--espaco-secao); }
+.secao-cabeca .num { display: block; font-size: var(--pequeno); font-weight: 700; color: var(--cobalto); margin-bottom: 0.5rem; }
+.secao-cabeca h2 { font-size: var(--titulo); margin-bottom: 0.9rem; }
+.resposta { font-size: 1.0625rem; line-height: 1.5; max-width: 38ch; }
+.secao-cabeca .apoio { font-size: var(--pequeno); color: var(--grafite); max-width: 40ch; }
+@media (min-width: 62rem) {
+  .secao { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .secao-cabeca { position: sticky; top: 5rem; align-self: start; }
+}
+
+.painel { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(1rem, 0.75rem + 1vw, 1.5rem); min-width: 0; }
+.painel-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.painel-titulo { margin: 0 0 0.75rem; font-size: var(--pequeno); font-weight: 650; max-width: none; }
+.painel-titulo span { display: block; font-weight: 450; color: var(--grafite); }
+
+/* Controles */
+.alternar { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.alternar legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chip {
+  min-height: 44px; padding: 0 0.75rem; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--tinta) 40%, transparent); background: transparent; color: var(--tinta);
+  font: inherit; font-size: var(--mini); font-weight: 600; cursor: pointer;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida), border-color var(--rapido);
+}
+.chip:hover { border-color: var(--tinta); }
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.opcao { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: var(--mini); color: var(--grafite); cursor: pointer; }
+.opcao input { width: 1.1rem; height: 1.1rem; accent-color: var(--cobalto); margin: 0; }
+.campo { display: grid; gap: 0.35rem; min-width: 0; }
+.campo label { font-size: var(--mini); font-weight: 650; color: var(--grafite); }
+select, input[type="search"] {
+  min-height: 44px; width: 100%; padding: 0 0.85rem;
+  font: inherit; font-size: 0.9375rem; color: var(--tinta);
+  background: var(--papel); border: 1.5px solid var(--linha-forte); border-radius: var(--raio);
+  transition: border-color var(--rapido);
+}
+select:hover, input[type="search"]:hover { border-color: var(--tinta); }
+
+.legenda-media { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 1rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.legenda-media span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.legenda-media i { display: inline-block; width: 0.9rem; height: 0.7rem; border-radius: 2px; }
+.legenda-media i.tracejado { width: 0; height: 1rem; border-left: 2px dashed var(--tinta); border-radius: 0; }
+
+/* Colunas verticais (dias de resposta, meses) */
+.colunas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; align-items: end; height: 15rem; margin: 0; padding: 1.5rem 0 0; list-style: none; border-bottom: 1px solid var(--linha-forte); }
+.coluna { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 3px 3px 0 0; }
+.coluna:hover .coluna-cheia, .coluna:focus-visible .coluna-cheia { filter: brightness(1.2); }
+.coluna-cheia { width: 100%; height: 100%; background: var(--cobalto); border-radius: 3px 3px 0 0; transform-origin: bottom; transition: transform 520ms var(--saida); }
+.coluna-cheia.fora { background: var(--abaixo); }
+.coluna-valor { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
+.coluna-valor.esconde-celular { display: none; }
+@media (min-width: 40rem) { .coluna-valor.esconde-celular { display: block; } }
+.eixo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin: 0.35rem 0 0; padding: 0; list-style: none; font-size: 0.6875rem; color: var(--grafite); text-align: center; line-height: 1.2; white-space: pre-line; }
+.eixo-titulo { margin: 0.5rem 0 0; font-size: var(--mini); color: var(--grafite); text-align: center; max-width: none; }
+
+/* Dica flutuante */
+.dica {
+  position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none; max-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.75rem; border-radius: var(--raio); background: var(--tinta); color: var(--papel);
+  font-size: var(--mini); line-height: 1.45; box-shadow: 0 8px 24px rgba(24, 32, 45, 0.22);
+  opacity: 0; transition: opacity 120ms;
+}
+.dica.visivel { opacity: 1; }
+.dica b { display: block; font-size: var(--pequeno); margin-bottom: 0.15rem; }
+
+.c-rotulo { display: block; font-size: var(--mini); color: var(--grafite); line-height: 1.3; }
+.c-valor { display: block; font-size: 1.5rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.2; margin: 0.2rem 0; }
+.c-geral { display: block; font-size: 0.75rem; color: var(--grafite); line-height: 1.4; }
+/* Tabelas: cabeçalho fixo, números à direita, rolagem própria */
+.tabela-rolagem { overflow: auto; max-height: 34rem; border: 1px solid var(--linha); border-radius: 4px; background: var(--folha); }
+table { width: 100%; border-collapse: collapse; font-size: var(--mini); }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--papel-2); text-align: left; font-weight: 650; color: var(--grafite); line-height: 1.25; padding: 0; border-bottom: 1px solid var(--linha-forte); }
+th button { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 44px; padding: 0.35rem 0.55rem; text-align: inherit; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+th button:hover, th[aria-sort] button { color: var(--tinta); }
+th .seta { display: inline-block; width: 0.8em; font-size: 0.8em; }
+th.num, td.num { text-align: right; }
+th.num button { justify-content: flex-end; }
+td { padding: 0.5rem 0.55rem; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+tbody tr:hover { background: var(--papel); }
+.vazio { padding: 1.5rem 0.75rem; text-align: center; color: var(--grafite); }
+.nota-tabela { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--grafite); max-width: none; }
+details.ver-tabela { margin-top: 1.25rem; border-top: 1px solid var(--linha); }
+details.ver-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pequeno); font-weight: 600; color: var(--cobalto); cursor: pointer; }
+details.ver-tabela summary:hover { text-decoration: underline; }
+
+/* Imagens de reserva: aparecem só sem JavaScript */
+.reserva-img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid rgba(0, 0, 0, 0.1); outline-offset: -1px; }
+.com-js .reserva-img { display: none; }
+
+/* Como foi feito */
+.feito { display: grid; margin: 0; }
+.feito > div { display: grid; gap: 0.2rem 2rem; padding: 1rem 0; border-top: 1px solid var(--linha); }
+.feito > div:last-child { border-bottom: 1px solid var(--linha); }
+.feito dt { font-weight: 700; }
+.feito dd { margin: 0; color: var(--grafite); }
+@media (min-width: 40rem) { .feito > div { grid-template-columns: 9rem 1fr; } }
+.acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.15rem;
+  border: 1.5px solid var(--tinta); border-radius: 999px; color: var(--tinta); background: transparent;
+  font-weight: 600; font-size: var(--pequeno); text-decoration: none;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida);
+}
+.botao:hover { background: var(--tinta); color: var(--papel); text-decoration: none; }
+.botao:active { transform: scale(0.97); }
+.botao-principal { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
+.botao-principal:hover { background: var(--cobalto-escuro); border-color: var(--cobalto-escuro); color: #fff; }
+
+.rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; margin-top: var(--espaco-secao); padding: 1.5rem 0 2rem; border-top: 1px solid var(--linha); color: var(--grafite); font-size: var(--mini); }
+.rodape p { margin: 0; max-width: 70ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+@media print {
+  .cabecalho, .alternar, .controles, .acoes { display: none; }
+  .tabela-rolagem { max-height: none; overflow: visible; }
+}
+/* ---------- próprio deste painel: calendário de calor e gráficos de clima ---------- */
+:root {
+  --frio-3: #1F34AE; --frio-2: #5468DF; --frio-1: #A9B4EE; --neutro: #E6E7E3;
+  --quente-1: #F3C9A0; --quente-2: #E3874A; --quente-3: #A8401C;
+  --quente: #C4622A; --antes: #C9CEC6;
+}
+.assinatura { margin: 2.25rem 0 0; padding: clamp(1rem, 0.75rem + 1.5vw, 2rem); background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); }
+.assinatura-cabeca { display: grid; gap: 0.75rem 2rem; margin-bottom: 1.25rem; }
+.assinatura-cabeca h2 { font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem); letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+.assinatura-cabeca p { margin: 0; color: var(--grafite); font-size: var(--pequeno); max-width: 56ch; }
+.controles { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: end; }
+.controles .campo { min-width: 9.5rem; }
+@media (min-width: 62rem) { .assinatura-cabeca { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
+
+.cal { display: grid; grid-template-columns: 2.4rem repeat(12, minmax(0, 1fr)); gap: 3px; font-size: 0.6875rem; }
+.cal-mes { text-align: center; color: var(--grafite); font-weight: 600; padding-bottom: 0.2rem; }
+.cal-ano { display: flex; align-items: center; color: var(--grafite); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 3px; padding-left: 0.15rem; }
+.cal-ano.destaque { background: var(--tinta); color: var(--papel); }
+.cel { position: relative; height: clamp(1.15rem, 0.8rem + 1.2vw, 1.85rem); border-radius: 3px; background: var(--neutro); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.625rem; font-variant-numeric: tabular-nums; transition: background-color 320ms var(--saida), opacity var(--rapido); }
+.cel.vazia { background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(24, 32, 45, 0.12) 4px 5px); }
+.cel:hover { outline: 2px solid var(--tinta); outline-offset: 1px; z-index: 1; }
+.cal.com-destaque .cel:not(.no-ano) { opacity: 0.35; }
+.cel .v { display: none; }
+@media (min-width: 48rem) { .cel .v { display: inline; } }
+.escala { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.escala-faixa { display: flex; gap: 2px; }
+.escala-faixa span { display: block; width: 1.6rem; height: 0.8rem; border-radius: 2px; }
+.escala-rotulos { display: flex; justify-content: space-between; gap: 0.5rem; min-width: 10rem; }
+.escala .vazia-amostra { display: inline-block; width: 1.1rem; height: 0.8rem; border-radius: 2px; vertical-align: -0.1rem; margin-right: 0.35rem; background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(24, 32, 45, 0.25) 4px 5px); box-shadow: inset 0 0 0 1px var(--linha); }
+.resumo-ano { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.resumo-ano li { padding: 0.75rem 0.85rem; background: var(--papel); border-radius: 4px; }
+.resumo-ano:empty { display: none; }
+
+/* coluna com valores positivos e negativos (anomalia por ano) */
+.svg-graf { display: block; width: 100%; height: auto; overflow: visible; }
+.svg-graf text { font-family: var(--fonte); fill: var(--grafite); font-size: 11px; }
+.svg-graf .barra-svg { cursor: default; transition: opacity var(--rapido); }
+.svg-graf .barra-svg:hover, .svg-graf .barra-svg:focus-visible { opacity: 0.75; outline: none; }
+.svg-graf .barra-svg:focus-visible { stroke: var(--tinta); stroke-width: 2; }
+
+/* colunas lado a lado (antes x depois) */
+.pares { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 15rem; margin: 0; padding: 1.5rem 0 0; list-style: none; border-bottom: 1px solid var(--linha-forte); }
+.par { display: flex; gap: 2px; align-items: flex-end; height: 100%; border-radius: 3px 3px 0 0; }
+.par:focus-visible { outline-offset: 2px; }
+.par span { flex: 1; height: 100%; border-radius: 3px 3px 0 0; transform-origin: bottom; transition: transform 520ms var(--saida); }
+.par .a { background: var(--antes); }
+.par .d { background: var(--quente); }
+.par.chuva .d { background: var(--cobalto); }
+.par:hover span { filter: brightness(1.08); }
+
+.risco { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.risco li { display: grid; gap: 0.35rem; align-content: start; min-height: 6.5rem; padding: 0.7rem; background: var(--folha); border: 1px solid var(--linha); border-radius: 4px; }
+.risco b { font-size: var(--pequeno); text-transform: capitalize; }
+.etiqueta { display: inline-flex; align-items: center; gap: 0.3rem; width: fit-content; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 650; line-height: 1.5; }
+.etiqueta.calor { background: var(--quente-3); color: #fff; }
+.etiqueta.seco { background: var(--marca-texto); color: var(--tinta); }
+.etiqueta.chuva { background: var(--cobalto); color: #fff; }
+.etiqueta.calmo { background: transparent; color: var(--grafite); box-shadow: inset 0 0 0 1px var(--linha-forte); }
+.setores { display: grid; gap: 1rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.setores li { padding: 1rem 1.1rem; border-left: 3px solid var(--tinta); background: var(--folha); border-radius: 0 4px 4px 0; }
+.setores h3 { font-size: 1.0625rem; margin-bottom: 0.35rem; letter-spacing: -0.01em; }
+.setores p { margin: 0; font-size: var(--pequeno); color: var(--grafite); }
+@media (min-width: 62rem) { .setores { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+<noscript><style>.so-com-js { display: none !important; }</style></noscript>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="cabecalho">
+  <a class="marca" href="https://carvalhoo3.github.io/" aria-label="Luan Carvalho, voltar ao portfólio">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>Luan Carvalho <small>· portfólio</small></span>
+  </a>
+  <nav aria-label="Seções do painel">
+    <ul>
+      <li class="nav-secao"><a href="#calendario">Calendário</a></li>
+      <li class="nav-secao"><a href="#meses">Meses</a></li>
+      <li class="nav-secao"><a href="#planejar">Planejar</a></li>
+      <li class="nav-secao"><a href="#como-foi-feito">Como foi feito</a></li>
+      <li><a href="https://github.com/CarvalhoO3/clima-campinas-inmet">Código</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo" class="miolo">
+  <section class="topo" aria-labelledby="titulo">
+    <p class="sobrelinha">Análise de dados · INMET · região de Campinas/SP · $periodo</p>
+    <h1 id="titulo">A região de Campinas esquentou, e o calor forte chega antes das chuvas</h1>
+    <p class="lide">Medições de hora em hora da estação do INMET em $estacao_nome, a $estacao_dist km de Campinas. Em $n_anos anos, a média das temperaturas máximas <span class="grifo">subiu $tend_max_abs °C por década</span>, e os dias de calor forte se juntam ao ar seco em $risco_duplo_minusculo.</p>
+
+    <div class="assinatura" id="calendario" role="group" aria-labelledby="cal-titulo">
+      <div class="assinatura-cabeca">
+        <div>
+          <h2 id="cal-titulo">Calendário de calor, mês a mês</h2>
+          <p id="cal-sub" aria-live="polite">Cada quadrado é um mês. A cor mostra quanto a média das máximas ficou acima ou abaixo do normal daquele mês.</p>
+        </div>
+        <div class="controles so-com-js">
+          <fieldset class="alternar" id="var-cal">
+            <legend>O que o calendário mostra</legend>
+            <button type="button" class="chip" data-medida="anom" aria-pressed="true">Calor contra o normal</button>
+            <button type="button" class="chip" data-medida="d30" aria-pressed="false">Dias de 30 °C</button>
+            <button type="button" class="chip" data-medida="d34" aria-pressed="false">Dias de 34 °C</button>
+            <button type="button" class="chip" data-medida="umid" aria-pressed="false">Ar seco</button>
+            <button type="button" class="chip" data-medida="chuva" aria-pressed="false">Chuva</button>
+          </fieldset>
+          <div class="campo">
+            <label for="sel-ano">Destacar um ano</label>
+            <select id="sel-ano"><option value="">Todos os anos</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="cal so-com-js" id="cal" role="img" aria-labelledby="cal-titulo cal-sub"></div>
+      <div class="escala so-com-js" id="cal-escala"></div>
+      <ul class="resumo-ano so-com-js" id="resumo-ano" aria-live="polite"></ul>
+      <img class="reserva-img" src="graficos/calendario_calor.png" alt="Calendário de calor: média das máximas de cada mês contra o normal do mês, de $periodo" loading="lazy">
+      <details class="ver-tabela so-com-js">
+        <summary>Ver o calendário em tabela</summary>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Calendário em tabela, com rolagem">
+          <table id="tab-cal">
+            <caption class="so-leitor" id="tab-cal-legenda">Valores do calendário por mês e ano.</caption>
+            <thead><tr id="tab-cal-cabeca"></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <ul class="indicadores" aria-label="Indicadores do período">
+      <li><span class="ind-rotulo">Média das máximas</span><span class="ind-valor">$tend_max °C<small>por década</small></span><span class="ind-contexto">Intervalo de 95%: $tend_max_ic_min a $tend_max_ic_max °C. Em $estacao2_nome: $tend_max2 °C.</span></li>
+      <li><span class="ind-rotulo">Dias de 30 °C ou mais</span><span class="ind-valor">$d30_depois<small>por ano</small></span><span class="ind-contexto">Ano típico de 2017 a 2025. Eram $d30_antes de 2008 a 2016.</span></li>
+      <li><span class="ind-rotulo">Dias de 34 °C ou mais</span><span class="ind-valor">$d34_depois<small>por ano</small></span><span class="ind-contexto">Eram $d34_antes. O pico fica em $pico34.</span></li>
+      <li><span class="ind-rotulo">Dias de ar seco</span><span class="ind-valor">$umid_depois<small>por ano</small></span><span class="ind-contexto">Umidade mínima abaixo de 30%, nível de atenção. Eram $umid_antes.</span></li>
+      <li><span class="ind-rotulo">Dia mais quente da série</span><span class="ind-valor">$dia_quente_temp<small>°C</small></span><span class="ind-contexto">Em $dia_quente, com umidade mínima de $dia_quente_umid%.</span></li>
+    </ul>
+  </section>
+
+  <section class="secao" id="anos" aria-labelledby="s1">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 1</span>
+      <h2 id="s1">Está ficando mais quente?</h2>
+      <p class="resposta">Sim. A média das máximas subiu <strong>$tend_max_abs °C por década</strong> (intervalo de 95%: $tend_max_ic_min a $tend_max_ic_max). Os 3 anos mais quentes foram $anos_quentes.</p>
+      <p class="apoio">A estação de $estacao2_nome, a $estacao2_dist km, mostra a mesma direção ($tend_max2 °C por década). A temperatura média subiu menos ($tend_med °C) e a média das mínimas não subiu ($tend_min °C).</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="sel-estacao">
+          <legend>Estação</legend>
+          <button type="button" class="chip" data-medida="$estacao" aria-pressed="true">$estacao_nome</button>
+          <button type="button" class="chip" data-medida="$estacao2" aria-pressed="false">$estacao2_nome</button>
+        </fieldset>
+      </div>
+      <p class="painel-titulo so-com-js" id="anos-titulo" aria-live="polite"></p>
+      <div id="graf-anos" class="so-com-js"></div>
+      <div class="legenda-media so-com-js"><span><i style="background: var(--quente)"></i>acima do normal</span><span><i style="background: var(--cobalto)"></i>abaixo do normal</span><span><i class="tracejado"></i>reta de tendência</span><span><i style="background: repeating-linear-gradient(135deg, transparent 0 3px, var(--abaixo) 3px 4px); box-shadow: inset 0 0 0 1px var(--abaixo)"></i>menos de 8 meses medidos</span></div>
+      <img class="reserva-img" src="graficos/anomalia_anual.png" alt="Média das máximas de cada ano contra o normal, com reta de tendência" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="meses" aria-labelledby="s2">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 2</span>
+      <h2 id="s2">Em que meses isso pesa?</h2>
+      <p class="resposta">No fim do inverno e na primavera. $pico34_maiusculo têm mais dias de 34 °C ou mais, e $quentes_primavera dias mais quentes da série caíram entre setembro e novembro.</p>
+      <p class="apoio">Os meses que mais ganharam dias de 30 °C, comparando 2017 a 2025 com 2008 a 2016, foram $meses_mais_30 ($meses_mais_30_dif dias por mês).</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="var-mes">
+          <legend>Medida por mês</legend>
+          <button type="button" class="chip" data-medida="dias_30" aria-pressed="true">Dias de 30 °C</button>
+          <button type="button" class="chip" data-medida="dias_34" aria-pressed="false">Dias de 34 °C</button>
+          <button type="button" class="chip" data-medida="dias_umid_30" aria-pressed="false">Ar seco</button>
+          <button type="button" class="chip" data-medida="chuva_mm" aria-pressed="false">Chuva</button>
+        </fieldset>
+      </div>
+      <p class="painel-titulo so-com-js" id="mes-titulo" aria-live="polite"></p>
+      <ul class="pares so-com-js" id="graf-mes" aria-label="Comparação por mês entre os dois períodos"></ul>
+      <ul class="eixo so-com-js" id="eixo-mes" aria-hidden="true"></ul>
+      <div class="legenda-media so-com-js" id="mes-legenda"></div>
+      <img class="reserva-img" src="graficos/dias_30_por_mes.png" alt="Dias com máxima de 30 °C ou mais por mês, 2008 a 2016 contra 2017 a 2025" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="seco" aria-labelledby="s3">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 3</span>
+      <h2 id="s3">E mais seco?</h2>
+      <p class="resposta">No ar, sim; na chuva, não. Os dias com umidade abaixo de 30% passaram de <strong>$umid_antes para $umid_depois</strong> num ano típico. A chuva ficou parecida: $chuva_antes mm antes e $chuva_depois mm depois.</p>
+      <p class="apoio">O ar seco se concentra em $pico_umid. A maior sequência sem chuva foi de $seca_max dias, de $seca_max_inicio a $seca_max_fim de $seca_max_ano. A menor umidade medida foi $umid_minima%, em $umid_minima_ano.</p>
+    </div>
+    <div class="painel">
+      <p class="painel-titulo so-com-js">Maior sequência de dias sem chuva, por ano<span>Dias seguidos com menos de 1 mm. Dia sem medição completa interrompe a sequência.</span></p>
+      <ul class="colunas so-com-js" id="graf-seca" aria-label="Maior sequência sem chuva por ano"></ul>
+      <ul class="eixo so-com-js" id="eixo-seca" aria-hidden="true"></ul>
+      <img class="reserva-img" src="graficos/umidade_por_mes.png" alt="Dias com umidade mínima abaixo de 30% por mês nos dois períodos" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="planejar" aria-labelledby="s4">
+    <div class="secao-cabeca">
+      <span class="num">Recomendação</span>
+      <h2 id="s4">Calendário de risco para planejar o ano</h2>
+      <p class="resposta">$risco_duplo somam calor forte e ar seco no mesmo mês. É ali que vale reforçar o plano, antes que o pico chegue.</p>
+      <p class="apoio">Critérios, nas médias por mês: calor forte = 3 ou mais dias de 34 °C; ar seco = 10 ou mais dias com umidade abaixo de 30%; chuva forte = 150 mm ou mais.</p>
+    </div>
+    <div>
+      <ul class="risco" id="risco">$risco_html</ul>
+      <ul class="setores">
+        <li><h3>Energia</h3><p>Distribuidoras da região, como a CPFL, podem esperar mais tardes de calor forte em $risco_calor. Faz sentido programar manutenção da rede fora desses meses e reforçar a previsão de carga neles.</p></li>
+        <li><h3>Agro</h3><p>Para quem planta ou pesquisa no entorno de Campinas, como a Syngenta e os produtores da região, o ar seco vai de $risco_seco_curto. É a janela para irrigar, cuidar de queimadas e evitar plantio sem água garantida.</p></li>
+        <li><h3>Logística</h3><p>Chuva forte em $risco_chuva pede folga nos prazos de entrega e rotas alternativas. Nos meses de calor forte, a carga sensível precisa de refrigeração e as equipes, de pausas e água.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="secao" id="dias" aria-labelledby="s5">
+    <div class="secao-cabeca">
+      <span class="num">Detalhe</span>
+      <h2 id="s5">Os 15 dias mais quentes</h2>
+      <p class="resposta">O recorde foi <strong>$dia_quente_temp °C em $dia_quente</strong>. Clique no cabeçalho para ordenar.</p>
+    </div>
+    <div class="painel">
+      <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Dias mais quentes, com rolagem">
+        <table id="tab-dias">
+          <caption class="so-leitor">Os 15 dias com a maior temperatura máxima na estação $estacao. Use os botões do cabeçalho para ordenar.</caption>
+          <thead><tr>
+            <th scope="col" class="num" data-campo="posicao"><button type="button">Posição<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" data-campo="data" data-tipo="texto"><button type="button">Data<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="temp_max"><button type="button">Máxima (°C)<span class="seta" aria-hidden="true"></span></button></th>
+            <th scope="col" class="num" data-campo="umid_min"><button type="button">Umidade mínima (%)<span class="seta" aria-hidden="true"></span></button></th>
+          </tr></thead>
+          <tbody>$tabela_dias</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" id="como-foi-feito" aria-labelledby="s6">
+    <div class="secao-cabeca">
+      <span class="num">Método</span>
+      <h2 id="s6">Como foi feito</h2>
+      <p class="apoio">Os números desta página saem dos arquivos em resultados/, gerados por consultas SQL e pela regressão que o analise.py roda.</p>
+    </div>
+    <div>
+      <dl class="feito">
+        <div><dt>Fonte</dt><dd><a href="https://portal.inmet.gov.br/dadoshistoricos">Dados históricos anuais do INMET</a> (Instituto Nacional de Meteorologia), estações automáticas, medição de hora em hora.</dd></div>
+        <div><dt>Licença</dt><dd>O INMET informa que os dados são públicos e gratuitos (<a href="https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet">página oficial</a>). A página não nomeia uma licença; vale o <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2016/decreto/d8777.htm">Decreto 8.777/2016</a>, que dá licença aberta aos dados do governo federal, com reuso livre citando a fonte.</dd></div>
+        <div><dt>Estação</dt><dd>Campinas não tem estação automática do INMET. Usei a $estacao ($estacao_nome), a $estacao_dist km do centro de Campinas e a $estacao_alt m de altitude, a mais próxima com série longa. A $estacao2 ($estacao2_nome, $estacao2_dist km) serve de conferência.</dd></div>
+        <div><dt>Período</dt><dd>$periodo, $n_anos arquivos anuais. Hora convertida de UTC para a de Brasília (UTC-3).</dd></div>
+        <div><dt>Falhas</dt><dd>Dia completo: 20 horas medidas ou mais (chuva: 24). Mês aproveitado: 80% dos dias completos. Foram $meses_ok de $meses_total meses. Ano na tendência: 8 meses ou mais; ficaram de fora $anos_fora.</dd></div>
+        <div><dt>Cuidados</dt><dd>Cada mês é comparado com ele mesmo nos outros anos, para um mês que faltou não puxar a média. São dados brutos, sem validação do INMET. Itapira não é Campinas: o número mostra a direção da região. "Antes" e "depois" são médias de 9 anos e variam bastante de um ano para outro.</dd></div>
+      </dl>
+      <div class="acoes">
+        <a class="botao botao-principal" href="https://github.com/CarvalhoO3/clima-campinas-inmet">Ver o código no GitHub</a>
+        <a class="botao" href="https://carvalhoo3.github.io/">Voltar ao portfólio</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <p>Fonte: INMET, dados históricos das estações automáticas, dados abertos (Decreto 8.777/2016). Análise de dados históricos; não é previsão do tempo.</p>
+    <p>Luan Carvalho · SQL (SQLite) · Python (pandas, matplotlib)</p>
+  </footer>
+</main>
+
+<div class="dica" id="dica" aria-hidden="true"></div>
+
+<script id="dados" type="application/json">$dados_json</script>
+<script>
+(function () {
+  "use strict";
+  document.documentElement.classList.add("com-js");
+  var D = JSON.parse(document.getElementById("dados").textContent);
+  var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var MESES_NOME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+  function num(v, casas) {
+    if (v === null || v === undefined) return "sem dado";
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: casas || 0, maximumFractionDigits: casas || 0 });
+  }
+  function sinal(v, casas) { return v === null ? "sem dado" : (v > 0 ? "+" : "") + num(v, casas); }
+  function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined) e.textContent = texto; return e; }
+
+  // ---------- dica flutuante (mouse, toque e teclado) ----------
+  var dica = document.getElementById("dica");
+  function mostrarDica(alvo, linhas, x, y) {
+    dica.textContent = "";
+    linhas.forEach(function (l, i) { dica.appendChild(el(i === 0 ? "b" : "div", null, l)); });
+    if (x === undefined) { var r = alvo.getBoundingClientRect(); x = r.left + Math.min(r.width / 2, 160); y = r.top; }
+    dica.classList.add("visivel");
+    var w = dica.offsetWidth, h = dica.offsetHeight;
+    var left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8);
+    var top = y - h - 12; if (top < 60) top = y + 22;
+    dica.style.transform = "translate(" + Math.round(left) + "px," + Math.round(top) + "px)";
+  }
+  function esconderDica() { dica.classList.remove("visivel"); }
+  function ligarDica(alvo, linhas) {
+    alvo.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mostrarDica(alvo, linhas(), e.clientX, e.clientY); });
+    alvo.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") mostrarDica(alvo, linhas(), e.clientX, e.clientY); });
+    alvo.addEventListener("pointerleave", esconderDica);
+    alvo.addEventListener("focus", function () { if (alvo.matches(":focus-visible")) mostrarDica(alvo, linhas()); });
+    alvo.addEventListener("blur", esconderDica);
+  }
+  window.addEventListener("scroll", esconderDica, { passive: true });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") esconderDica(); });
+
+  function alternar(grupo, aoMudar) {
+    var botoes = grupo.querySelectorAll(".chip");
+    botoes.forEach(function (b) {
+      b.addEventListener("click", function () {
+        botoes.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        aoMudar(b.dataset.medida);
+      });
+    });
+  }
+  function crescer(barras) {
+    if (calmo) return;
+    barras.forEach(function (b) { b.dataset.final = b.style.transform; b.style.transform = "scaleY(0)"; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      barras.forEach(function (b, i) { b.style.transitionDelay = Math.min(i * 15, 300) + "ms"; b.style.transform = b.dataset.final; });
+      setTimeout(function () { barras.forEach(function (b) { b.style.transitionDelay = ""; }); }, 900);
+    }); });
+  }
+
+  // ---------- calendário de calor ----------
+  var DIVERGENTE = ["var(--frio-3)", "var(--frio-2)", "var(--frio-1)", "var(--neutro)", "var(--quente-1)", "var(--quente-2)", "var(--quente-3)"];
+  var QUENTES = ["#FBF3DC", "#F7DE95", "#F2C230", "#E39A2B", "#C4622A", "#8A3324"];
+  var AZUIS = ["#EEF0FB", "#C3CBF2", "#8C9BEA", "#5468DF", "#2B45D8", "#1A2A8C"];
+  var VARIAVEIS = {
+    anom: { titulo: "Média das máximas contra o normal do mês", sub: "Cada quadrado é um mês. Laranja: mais quente que o normal daquele mês; azul: mais frio.", unidade: "°C", casas: 1, cores: DIVERGENTE, cortes: [-2, -1, -0.35, 0.35, 1, 2], rotulos: ["-2 °C", "0", "+2 °C"], fmt: function (v) { return sinal(v, 1) + " °C"; } },
+    d30: { titulo: "Dias com máxima de 30 °C ou mais", sub: "Cada quadrado é um mês. Quanto mais escuro, mais dias de 30 °C ou mais.", casas: 0, cores: QUENTES, cortes: [1, 6, 12, 18, 24], rotulos: ["0", "12", "24+ dias"], fmt: function (v) { return num(v) + " dias"; } },
+    d34: { titulo: "Dias com máxima de 34 °C ou mais", sub: "Cada quadrado é um mês. Quanto mais escuro, mais dias de 34 °C ou mais.", casas: 0, cores: QUENTES, cortes: [1, 3, 6, 10, 15], rotulos: ["0", "6", "15+ dias"], fmt: function (v) { return num(v) + " dias"; } },
+    umid: { titulo: "Dias com umidade mínima abaixo de 30%", sub: "Cada quadrado é um mês. Quanto mais escuro, mais dias de ar seco (nível de atenção).", casas: 0, cores: QUENTES, cortes: [1, 5, 10, 18, 25], rotulos: ["0", "10", "25+ dias"], fmt: function (v) { return num(v) + " dias"; } },
+    chuva: { titulo: "Chuva no mês", sub: "Cada quadrado é um mês. Quanto mais escuro, mais chuva.", casas: 0, cores: AZUIS, cortes: [10, 50, 100, 200, 300], rotulos: ["0", "100", "300+ mm"], fmt: function (v) { return num(v) + " mm"; } }
+  };
+  function corDe(v, cfg) {
+    var i = 0; while (i < cfg.cortes.length && v >= cfg.cortes[i]) i++;
+    return cfg.cores[i];
+  }
+  function textoEscuro(cor) { return [DIVERGENTE[0], DIVERGENTE[1], DIVERGENTE[6], QUENTES[4], QUENTES[5], AZUIS[3], AZUIS[4], AZUIS[5]].indexOf(cor) === -1; }
+
+  var estadoCal = { v: "anom", ano: "" };
+  var cal = document.getElementById("cal");
+  var anos = [];
+  D.cal.forEach(function (c) { if (anos.indexOf(c.ano) === -1) anos.push(c.ano); });
+  var porChave = {};
+  D.cal.forEach(function (c) { porChave[c.ano + "-" + c.mes] = c; });
+  var celulas = [];
+  cal.appendChild(el("span"));
+  MESES.forEach(function (m) { cal.appendChild(el("span", "cal-mes", m)); });
+  anos.forEach(function (ano) {
+    var rot = el("span", "cal-ano", String(ano)); rot.dataset.ano = ano; cal.appendChild(rot);
+    for (var m = 1; m <= 12; m++) {
+      var c = porChave[ano + "-" + m];
+      var cel = el("span", "cel"); cel.dataset.ano = ano;
+      cel.appendChild(el("span", "v"));
+      (function (c, cel) {
+        ligarDica(cel, function () {
+          var cfg = VARIAVEIS[estadoCal.v], v = c[estadoCal.v];
+          var nome = MESES_NOME[c.mes - 1] + " de " + c.ano;
+          if (v === null) return [nome, "Mês sem medição suficiente (menos de 80% dos dias completos)"];
+          return [nome, cfg.titulo + ": " + cfg.fmt(v), "Média das máximas: " + num(c.max_media, 1) + " °C · maior máxima " + num(c.maior, 1) + " °C",
+                  "Dias de 30 °C: " + num(c.d30) + " · de 34 °C: " + num(c.d34)];
+        });
+      })(c, cel);
+      cal.appendChild(cel); celulas.push([cel, c]);
+    }
+  });
+  var selAno = document.getElementById("sel-ano");
+  anos.slice().reverse().forEach(function (a) { var o = el("option", null, String(a)); o.value = a; selAno.appendChild(o); });
+
+  function pintarCal() {
+    var cfg = VARIAVEIS[estadoCal.v];
+    document.getElementById("cal-sub").textContent = cfg.sub;
+    celulas.forEach(function (p) {
+      var cel = p[0], v = p[1][estadoCal.v];
+      var rotulo = cel.firstChild;
+      if (v === null) { cel.classList.add("vazia"); cel.style.background = ""; cel.style.color = ""; rotulo.textContent = ""; return; }
+      cel.classList.remove("vazia");
+      var cor = corDe(v, cfg);
+      cel.style.background = cor;
+      cel.style.color = textoEscuro(cor) ? "var(--tinta)" : "#fff";
+      rotulo.textContent = estadoCal.v === "anom" ? sinal(v, 1) : num(v, 0);
+    });
+    var esc = document.getElementById("cal-escala"); esc.textContent = "";
+    var bloco = el("span"); bloco.style.display = "grid"; bloco.style.gap = "0.2rem";
+    var faixa = el("span", "escala-faixa");
+    cfg.cores.forEach(function (c) { var s = el("span"); s.style.background = c; faixa.appendChild(s); });
+    var rots = el("span", "escala-rotulos"); cfg.rotulos.forEach(function (r) { rots.appendChild(el("span", null, r)); });
+    bloco.appendChild(faixa); bloco.appendChild(rots); esc.appendChild(bloco);
+    var vaz = el("span"); vaz.appendChild(el("i", "vazia-amostra")); vaz.appendChild(document.createTextNode("mês sem medição suficiente")); esc.appendChild(vaz);
+    preencherTabelaCal(cfg);
+  }
+  function destacarAno() {
+    var a = estadoCal.ano;
+    cal.classList.toggle("com-destaque", a !== "");
+    celulas.forEach(function (p) { p[0].classList.toggle("no-ano", String(p[1].ano) === a); });
+    cal.querySelectorAll(".cal-ano").forEach(function (r) { r.classList.toggle("destaque", String(r.dataset.ano) === a); });
+    var lista = document.getElementById("resumo-ano"); lista.textContent = "";
+    if (!a) return;
+    var ano = D.anual.filter(function (x) { return String(x.ano) === a; })[0];
+    var itens = ano ? [
+      ["Meses medidos", num(ano.meses_ok) + " de 12"],
+      ["Máximas contra o normal", sinal(ano.anom, 2) + " °C"],
+      ["Dias de 30 °C (meses medidos)", num(ano.d30)],
+      ["Dias de 34 °C (meses medidos)", num(ano.d34)],
+      ["Maior máxima do ano", num(ano.maior, 1) + " °C"]
+    ] : [["Meses medidos", "nenhum mês com medição suficiente"]];
+    itens.forEach(function (i) { var li = el("li"); li.appendChild(el("span", "c-rotulo", i[0])); li.appendChild(el("span", "c-valor", i[1])); lista.appendChild(li); });
+  }
+  function preencherTabelaCal(cfg) {
+    var cab = document.getElementById("tab-cal-cabeca"); cab.textContent = "";
+    var th = el("th", null, "Ano"); th.scope = "col"; cab.appendChild(th);
+    MESES.forEach(function (m) { var t = el("th", "num", m); t.scope = "col"; cab.appendChild(t); });
+    document.getElementById("tab-cal-legenda").textContent = cfg.titulo + ", por mês e ano. Vazio: mês sem medição suficiente.";
+    var corpo = document.querySelector("#tab-cal tbody"); corpo.textContent = "";
+    anos.forEach(function (a) {
+      var tr = el("tr"); var h = el("th", null, String(a)); h.scope = "row"; tr.appendChild(h);
+      for (var m = 1; m <= 12; m++) {
+        var v = porChave[a + "-" + m][estadoCal.v];
+        tr.appendChild(el("td", "num", v === null ? "" : (estadoCal.v === "anom" ? sinal(v, 1) : num(v, 0))));
+      }
+      corpo.appendChild(tr);
+    });
+  }
+  alternar(document.getElementById("var-cal"), function (v) { estadoCal.v = v; pintarCal(); });
+  selAno.addEventListener("change", function () { estadoCal.ano = selAno.value; destacarAno(); });
+  pintarCal();
+
+  // ---------- 1. anos: barras para cima e para baixo + reta ----------
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function desenharAnos(codigo) {
+    var serie = D.estacoes[codigo], tend = D.tendencia[codigo];
+    var nome = D.nomes[codigo];
+    document.getElementById("anos-titulo").textContent = "Média das máximas de cada ano contra o normal, em °C · " + nome + " (" + codigo + ")";
+    var alvo = document.getElementById("graf-anos"); alvo.textContent = "";
+    var W = Math.max(320, Math.min(alvo.clientWidth || 640, 720)), H = W < 500 ? 240 : 300, m = { e: 30, d: 6, t: 26, b: 26 };
+    var anosTodos = D.anosTodos, n = anosTodos.length;
+    var lim = Math.max(1.6, Math.max.apply(null, serie.map(function (s) { return Math.abs(s.anom); })) + 0.2);
+    var x = function (a) { return m.e + (anosTodos.indexOf(a) + 0.5) * (W - m.e - m.d) / n; };
+    var y = function (v) { return m.t + (lim - v) / (2 * lim) * (H - m.t - m.b); };
+    var larg = (W - m.e - m.d) / n * 0.66;
+    var g = svg("svg", { viewBox: "0 0 " + W + " " + H, class: "svg-graf", role: "group", "aria-label": "Média das máximas de cada ano contra o normal, " + nome + ". Tendência de " + sinal(tend.inclinacao_decada, 2) + " °C por década." });
+    var defs = svg("defs", {}); var pat = svg("pattern", { id: "hach", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+    pat.appendChild(svg("line", { x1: 0, y1: 0, x2: 0, y2: 5, stroke: "#7D8696", "stroke-width": 1.5 })); defs.appendChild(pat); g.appendChild(defs);
+    [-1, 0, 1].forEach(function (v) {
+      g.appendChild(svg("line", { x1: m.e, x2: W - m.d, y1: y(v), y2: y(v), stroke: v === 0 ? "#475163" : "rgba(24,32,45,0.12)", "stroke-width": v === 0 ? 1 : 1 }));
+      var t = svg("text", { x: m.e - 6, y: y(v) + 4, "text-anchor": "end" }); t.textContent = (v > 0 ? "+" : "") + v; g.appendChild(t);
+    });
+    anosTodos.forEach(function (a, i) {
+      if (n > 12 && i % 2 === 1 && W < 500) return;
+      var t = svg("text", { x: x(a), y: H - 6, "text-anchor": "middle" }); t.textContent = "'" + String(a).slice(2); g.appendChild(t);
+    });
+    serie.forEach(function (s) {
+      var topo = Math.min(y(s.anom), y(0)), alt = Math.max(Math.abs(y(s.anom) - y(0)), 1);
+      var cor = !s.ok ? "url(#hach)" : (s.anom > 0 ? "#C4622A" : "#2B45D8");
+      var r = svg("rect", { x: x(s.ano) - larg / 2, y: topo, width: larg, height: alt, rx: 2, fill: cor, class: "barra-svg", tabindex: 0, role: "img", "aria-label": s.ano + ": " + sinal(s.anom, 2) + " °C contra o normal, " + s.meses_ok + " meses medidos", stroke: s.ok ? "none" : "#7D8696", "stroke-width": s.ok ? 0 : 1 });
+      var desc = svg("title", {}); desc.textContent = s.ano + ": " + sinal(s.anom, 2) + " °C"; r.appendChild(desc);
+      ligarDica(r, function () { return [String(s.ano), sinal(s.anom, 2) + " °C contra o normal", num(s.meses_ok) + " meses medidos" + (s.ok ? "" : " (fora da reta)")]; });
+      g.appendChild(r);
+    });
+    var a0 = D.tendenciaAnos[codigo][0], a1 = D.tendenciaAnos[codigo][1];
+    g.appendChild(svg("line", { x1: x(a0), x2: x(a1), y1: y(tend.intercepto + tend.inclinacao_ano * a0), y2: y(tend.intercepto + tend.inclinacao_ano * a1), stroke: "#18202D", "stroke-width": 2, "stroke-dasharray": "6 4" }));
+    var rot = svg("text", { x: m.e + 4, y: 14, style: "fill:#18202D;font-weight:650;font-size:12px" });
+    rot.textContent = "Tendência: " + sinal(tend.inclinacao_decada, 2) + " °C por década (95%: " + num(tend.ic95_min, 2) + " a " + num(tend.ic95_max, 2) + ")";
+    g.appendChild(rot);
+    alvo.appendChild(g);
+  }
+  var estacaoAtual = D.principal, larguraAnos = 0, esperaAnos;
+  alternar(document.getElementById("sel-estacao"), function (c) { estacaoAtual = c; desenharAnos(c); });
+  desenharAnos(estacaoAtual);
+  // o SVG usa a largura real para o texto não encolher no celular; redesenha se a largura mudar
+  window.addEventListener("resize", function () {
+    clearTimeout(esperaAnos);
+    esperaAnos = setTimeout(function () {
+      var w = document.getElementById("graf-anos").clientWidth;
+      if (Math.abs(w - larguraAnos) > 40) { larguraAnos = w; desenharAnos(estacaoAtual); }
+    }, 200);
+  });
+
+  // ---------- 2. meses: antes x depois ----------
+  var MEDIDAS_MES = {
+    dias_30: { titulo: "Dias com máxima de 30 °C ou mais, por mês", unid: "dias" },
+    dias_34: { titulo: "Dias com máxima de 34 °C ou mais, por mês", unid: "dias" },
+    dias_umid_30: { titulo: "Dias com umidade mínima abaixo de 30%, por mês", unid: "dias" },
+    chuva_mm: { titulo: "Chuva no mês, em mm", unid: "mm" }
+  };
+  function desenharMes(medida) {
+    var cfg = MEDIDAS_MES[medida];
+    document.getElementById("mes-titulo").textContent = cfg.titulo + " · média de 2008 a 2016 contra 2017 a 2025";
+    var lista = document.getElementById("graf-mes"), eixo = document.getElementById("eixo-mes");
+    lista.textContent = ""; eixo.textContent = "";
+    var max = Math.max.apply(null, D.mes.map(function (m) { return Math.max(m[medida + "_antes"], m[medida + "_depois"]); }));
+    var cheias = [];
+    D.mes.forEach(function (m) {
+      var a = m[medida + "_antes"], d = m[medida + "_depois"];
+      var li = el("li", "par" + (medida === "chuva_mm" ? " chuva" : "")); li.tabIndex = 0;
+      var sa = el("span", "a"), sd = el("span", "d");
+      sa.style.transform = "scaleY(" + Math.max(a / max, 0.004) + ")"; sd.style.transform = "scaleY(" + Math.max(d / max, 0.004) + ")";
+      li.appendChild(sa); li.appendChild(sd);
+      var casas = medida === "chuva_mm" ? 0 : 1;
+      var linhas = [MESES_NOME[m.mes - 1], "2008 a 2016: " + num(a, casas) + " " + cfg.unid, "2017 a 2025: " + num(d, casas) + " " + cfg.unid, "Diferença: " + sinal(d - a, casas) + " " + cfg.unid];
+      li.appendChild(el("span", "so-leitor", linhas.join(". ")));
+      sa.setAttribute("aria-hidden", "true"); sd.setAttribute("aria-hidden", "true");
+      ligarDica(li, function () { return linhas; });
+      lista.appendChild(li); cheias.push(sa, sd);
+      eixo.appendChild(el("li", null, MESES[m.mes - 1]));
+    });
+    eixo.style.gridTemplateColumns = "repeat(12, minmax(0, 1fr))"; eixo.style.gridAutoFlow = "row";
+    crescer(cheias);
+    var leg = document.getElementById("mes-legenda"); leg.textContent = "";
+    [["var(--antes)", "2008 a 2016"], [medida === "chuva_mm" ? "var(--cobalto)" : "var(--quente)", "2017 a 2025"]].forEach(function (p) {
+      var s = el("span"); var i = el("i"); i.style.background = p[0]; s.appendChild(i); s.appendChild(document.createTextNode(p[1])); leg.appendChild(s);
+    });
+  }
+  alternar(document.getElementById("var-mes"), desenharMes);
+  desenharMes("dias_30");
+
+  // ---------- 3. sequência seca ----------
+  (function () {
+    var lista = document.getElementById("graf-seca"), eixo = document.getElementById("eixo-seca");
+    var max = Math.max.apply(null, D.seca.map(function (s) { return s.dias_seguidos; }));
+    var cheias = [];
+    D.seca.forEach(function (s) {
+      var li = el("li", "coluna"); li.tabIndex = 0;
+      var c = el("span", "coluna-cheia" + (s.dias_seguidos === max ? "" : " fora"));
+      if (s.dias_seguidos === max) c.style.background = "var(--marca-texto)";
+      c.style.transform = "scaleY(" + (s.dias_seguidos / max) + ")";
+      var v = el("span", "coluna-valor esconde-celular", String(s.dias_seguidos));
+      v.style.bottom = "calc(" + (100 * s.dias_seguidos / max) + "% + 4px)";
+      c.setAttribute("aria-hidden", "true"); v.setAttribute("aria-hidden", "true");
+      li.appendChild(c); li.appendChild(v);
+      var linhas = [String(s.ano), num(s.dias_seguidos) + " dias seguidos sem chuva", "De " + s.inicio.split("-").reverse().join("/") + " a " + s.fim.split("-").reverse().join("/")];
+      li.appendChild(el("span", "so-leitor", linhas.join(". ")));
+      ligarDica(li, function () { return linhas; });
+      lista.appendChild(li); cheias.push(c);
+      eixo.appendChild(el("li", null, "'" + String(s.ano).slice(2)));
+    });
+    crescer(cheias);
+  })();
+
+  // ---------- tabelas ordenáveis ----------
+  document.querySelectorAll("#tab-dias th button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var th = b.parentNode, tabela = th.closest("table"), corpo = tabela.tBodies[0];
+      var idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+      var asc = th.getAttribute("aria-sort") !== "ascending";
+      tabela.querySelectorAll("th").forEach(function (o) { o.removeAttribute("aria-sort"); var s = o.querySelector(".seta"); if (s) s.textContent = ""; });
+      th.setAttribute("aria-sort", asc ? "ascending" : "descending");
+      b.querySelector(".seta").textContent = asc ? "▲" : "▼";
+      var texto = th.dataset.tipo === "texto";
+      var linhas = Array.prototype.slice.call(corpo.rows);
+      linhas.sort(function (x, y) {
+        var a = x.cells[idx].dataset.valor, c = y.cells[idx].dataset.valor;
+        var r = texto ? a.localeCompare(c) : parseFloat(a) - parseFloat(c);
+        return asc ? r : -r;
+      });
+      linhas.forEach(function (l) { corpo.appendChild(l); });
+    });
+  });
+})();
+</script>
+</body>
+</html>

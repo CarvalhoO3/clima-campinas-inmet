@@ -1,0 +1,13 @@
+﻿mes,nome,dias_30,dias_34,dias_umid_30,chuva_mm,alertas
+1,janeiro,19.9,3.7,3.4,281.0,"calor, chuva forte"
+2,fevereiro,21.0,4.2,3.7,167.0,"calor, chuva forte"
+3,março,20.5,2.0,2.5,159.0,chuva forte
+4,abril,13.1,0.1,4.4,86.0,nenhum
+5,maio,3.9,0.2,5.8,53.0,nenhum
+6,junho,1.4,0.0,7.0,23.0,nenhum
+7,julho,2.3,0.0,16.5,20.0,ar seco
+8,agosto,11.5,0.8,20.5,41.0,ar seco
+9,setembro,18.3,5.0,18.4,66.0,"calor, ar seco"
+10,outubro,18.6,6.3,11.8,128.0,"calor, ar seco"
+11,novembro,17.7,2.2,7.1,172.0,chuva forte
+12,dezembro,21.9,3.6,4.0,200.0,"calor, chuva forte"
