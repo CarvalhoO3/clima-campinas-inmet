@@ -1,0 +1,5 @@
+﻿medida,diferenca_ano_tipico,ic95_min,ic95_max,valor_p_permutacao,sorteios_validos_perm,sorteios_validos_boot
+dias_34,7.5,-7.5,22.1,0.3412,10000,9949
+dias_30,32.3,9.1,57.9,0.0246,10000,9945
+dias_umid_30,11.4,-12.6,36.2,0.4422,10000,9924
+chuva_mm,54.6,-236.9,356.2,0.7251,10000,9926

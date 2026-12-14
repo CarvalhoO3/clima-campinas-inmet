@@ -275,17 +275,66 @@ def calendario_risco(mes):
     return df
 
 
+# ---------- 2b. antes x depois: o "ano típico" mudou mesmo? ----------
+# Medidas comparadas e a coluna de "mês aproveitado" de cada uma (mesmas regras do 04_mes_a_mes.sql)
+COMPARACOES = {"dias_34": "mes_ok", "dias_30": "mes_ok", "dias_umid_30": "mes_ok_umid",
+               "chuva_mm": "mes_ok_chuva"}
+SORTEIOS = 10000
+
+
+def ano_tipico_dif(tabela, depois):
+    """Soma, nos 12 meses, de (média do mês nos anos 'depois' - média nos anos 'antes').
+    tabela: anos x meses (vazio = mês sem medição); depois: vetor booleano por ano."""
+    with np.errstate(all="ignore"):
+        a = np.nanmean(tabela[~depois], axis=0)
+        d = np.nanmean(tabela[depois], axis=0)
+    dif = d - a
+    return np.nan if np.isnan(dif).any() else dif.sum()
+
+
+def comparar_periodos(cal):
+    """Teste de permutação e intervalo bootstrap para a diferença do ano típico.
+    A unidade sorteada é o ano inteiro, para manter juntos os meses de um mesmo ano."""
+    gerador = np.random.default_rng(1412)
+    linhas = []
+    for medida, coluna_ok in COMPARACOES.items():
+        tabela = (cal[cal[coluna_ok] == 1].pivot(index="ano", columns="mes", values=medida)
+                  .reindex(index=ANOS, columns=range(1, 13)).to_numpy(float))
+        depois = np.array([a >= 2017 for a in ANOS])
+        observada = ano_tipico_dif(tabela, depois)
+        # permutação: se os períodos não importassem, qualquer divisão dos 18 anos em 9 + 9 daria
+        # diferenças parecidas com a observada
+        perm = np.array([ano_tipico_dif(tabela, gerador.permutation(depois)) for _ in range(SORTEIOS)])
+        perm = perm[~np.isnan(perm)]
+        p = (1 + (np.abs(perm) >= abs(observada)).sum()) / (1 + len(perm))
+        # bootstrap: sorteia anos com reposição dentro de cada período
+        ia, idp = np.where(~depois)[0], np.where(depois)[0]
+        boot = []
+        for _ in range(SORTEIOS):
+            idx = np.concatenate([gerador.choice(ia, len(ia)), gerador.choice(idp, len(idp))])
+            boot.append(ano_tipico_dif(tabela[idx], depois[idx]))
+        boot = np.array(boot)
+        boot = boot[~np.isnan(boot)]
+        linhas.append({"medida": medida, "diferenca_ano_tipico": round(observada, 1),
+                       "ic95_min": round(np.percentile(boot, 2.5), 1),
+                       "ic95_max": round(np.percentile(boot, 97.5), 1),
+                       "valor_p_permutacao": round(p, 4),
+                       "sorteios_validos_perm": len(perm), "sorteios_validos_boot": len(boot)})
+    df = pd.DataFrame(linhas)
+    df.to_csv(RESULTADOS / "10_antes_depois.csv", index=False, encoding="utf-8-sig")
+    return df
+
+
 # ---------- 3. gráficos ----------
 
 MESES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 MESES_NOME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
               "agosto", "setembro", "outubro", "novembro", "dezembro"]
-TINTA, GRAFITE, COBALTO = "#18202D", "#475163", "#2B45D8"
-CINZA, CINZA_CLARO, MARCA = "#7D8696", "#C9CEC6", "#F2C230"
-QUENTE, FRIO = "#C4622A", "#2B45D8"
+TINTA, GRAFITE, AZUL_CHUVA = "#1C2A2B", "#4D5856", "#2F5DA8"
+CINZA, CINZA_CLARO = "#7F8A87", "#CFC9BC"
+QUENTE, FRIO = "#C4622A", "#2F5DA8"
 # escala divergente (frio, neutro, quente) e sequencial quente, claro -> escuro
-DIVERGENTE = ["#1F34AE", "#5468DF", "#A9B4EE", "#E6E7E3", "#F3C9A0", "#E3874A", "#A8401C"]
-SEQ_QUENTE = ["#FBF3DC", "#F7DE95", "#F2C230", "#E39A2B", "#C4622A", "#8A3324"]
+DIVERGENTE = ["#1E3F7A", "#4C74B8", "#A8BEE0", "#E8E3D8", "#F3C9A0", "#E3874A", "#A8401C"]
 
 plt.rcParams.update({
     "font.size": 11, "axes.spines.top": False, "axes.spines.right": False,
@@ -380,7 +429,7 @@ def grafico_antes_depois(mes, coluna, titulo, rotulo_y, nome):
 def grafico_chuva(mes):
     fig, ax = plt.subplots(figsize=(10, 4))
     x = np.arange(12)
-    ax.bar(x, mes["chuva_mm"], color=COBALTO, width=0.65)
+    ax.bar(x, mes["chuva_mm"], color=AZUL_CHUVA, width=0.65)
     for xi, v in zip(x, mes["chuva_mm"]):
         ax.text(xi, v + 4, br(v, 0), ha="center", fontsize=9)
     ax.set_xticks(x)
@@ -426,7 +475,7 @@ def sinal(valor, casas=1):
     return ("+" if valor > 0 else "") + br(valor, casas)
 
 
-def calcular_numeros(r, tend, risco, estacoes):
+def calcular_numeros(r, tend, risco, estacoes, comp):
     anual, cal, mes = r["02_anual"], r["03_calendario"], r["04_mes_a_mes"]
     quentes, seca, cob = r["05_dias_mais_quentes"], r["06_sequencia_seca"], r["01_cobertura"]
     est = estacoes[ESTACOES[0]]
@@ -525,6 +574,14 @@ def calcular_numeros(r, tend, risco, estacoes):
         "risco_seco": lista_pt(risco[risco["alertas"].str.contains("ar seco")]["nome"]),
         "risco_chuva": lista_pt(risco[risco["alertas"].str.contains("chuva")]["nome"]),
     }
+    for medida, chave in [("dias_34", "d34"), ("dias_30", "d30"), ("dias_umid_30", "umid"),
+                          ("chuva_mm", "chuva")]:
+        c = comp[comp["medida"] == medida].iloc[0]
+        t[f"{chave}_teste_dif"] = sinal(c["diferenca_ano_tipico"], 0)
+        t[f"{chave}_teste_ic_min"] = sinal(c["ic95_min"], 0)
+        t[f"{chave}_teste_ic_max"] = sinal(c["ic95_max"], 0)
+        t[f"{chave}_teste_p"] = valor_p(c["valor_p_permutacao"])
+    t["sorteios"] = br(SORTEIOS, 0)
     conclusoes = [
         f"Temperatura máxima: na estação {t['estacao']} ({t['estacao_nome']}, a {t['estacao_dist']} km "
         f"de Campinas), a média das temperaturas máximas subiu {t['tend_max']} °C por década de "
@@ -538,17 +595,24 @@ def calcular_numeros(r, tend, risco, estacoes):
         f"({t['tend_min']} °C por década, 95%: {t['tend_min_ic_min']} a {t['tend_min_ic_max']}): "
         f"o aumento aparece nas horas mais quentes do dia.",
         f"Um ano típico de 2017 a 2025 teve {t['d30_depois']} dias com máxima de 30 °C ou mais, "
-        f"contra {t['d30_antes']} em 2008 a 2016, e {t['d34_depois']} dias de 34 °C ou mais, contra "
-        f"{t['d34_antes']}. Os meses que mais ganharam dias de 30 °C foram {t['meses_mais_30']} "
+        f"contra {t['d30_antes']} em 2008 a 2016 ({t['d30_teste_dif']} dias; intervalo bootstrap de "
+        f"95%: {t['d30_teste_ic_min']} a {t['d30_teste_ic_max']}; teste de permutação por ano: valor-p "
+        f"{t['d30_teste_p']}). Os dias de 34 °C ou mais foram de {t['d34_antes']} para "
+        f"{t['d34_depois']}, mas o intervalo ({t['d34_teste_ic_min']} a {t['d34_teste_ic_max']}; "
+        f"valor-p {t['d34_teste_p']}) inclui o zero: com 9 anos de cada lado, essa diferença cabe "
+        f"na variação comum entre anos. Os meses que mais ganharam dias de 30 °C foram {t['meses_mais_30']} "
         f"({t['meses_mais_30_dif']} dias por mês).",
         f"O calor extremo pesa no fim do inverno e na primavera: {t['pico34']} têm mais dias de "
         f"34 °C ou mais ({t['pico34_dias']} por mês, em média), e {t['quentes_primavera']} "
         f"dias mais quentes da série caíram entre setembro e novembro. O recorde foi "
         f"{t['dia_quente_temp']} °C em {t['dia_quente']}, com umidade mínima de {t['dia_quente_umid']}%.",
         f"Umidade e chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram "
-        f"de {t['umid_antes']} para {t['umid_depois']} num ano típico, concentrados em {t['pico_umid']} "
+        f"de {t['umid_antes']} para {t['umid_depois']} num ano típico, diferença que o teste não separa do acaso "
+        f"(95%: {t['umid_teste_ic_min']} a {t['umid_teste_ic_max']} dias; valor-p {t['umid_teste_p']}). "
+        f"Eles se concentram em {t['pico_umid']} "
         f"({t['pico_umid_dias']} dias por mês). A chuva de um ano típico ficou parecida "
-        f"({t['chuva_antes']} mm antes, {t['chuva_depois']} mm depois); {t['chuvosos']} juntam "
+        f"({t['chuva_antes']} mm antes, {t['chuva_depois']} mm depois; valor-p {t['chuva_teste_p']}); "
+        f"{t['chuvosos']} juntam "
         f"{t['chuvosos_pct']}% dela. A maior sequência sem chuva foi de {t['seca_max']} dias, de "
         f"{t['seca_max_inicio']} a {t['seca_max_fim']} de {t['seca_max_ano']}.",
         f"Calendário de risco para planejar: calor forte em {t['risco_calor']}; ar seco em "
@@ -637,10 +701,11 @@ def destaques(t):
     return [
         {"numero": f"{t['tend_max']} °C",
          "texto": f"por década na média das máximas, perto de Campinas ({t['periodo']})"},
-        {"numero": f"{t['d34_antes']} → {t['d34_depois']}",
-         "texto": "dias de 34 °C ou mais num ano típico, 2008-2016 contra 2017-2025"},
-        {"numero": f"{t['umid_antes']} → {t['umid_depois']}",
-         "texto": "dias por ano com umidade abaixo de 30%, nível de atenção"},
+        {"numero": f"{t['d30_antes']} → {t['d30_depois']}",
+         "texto": "dias de 30 °C ou mais num ano típico, 2008-2016 contra 2017-2025 "
+                  f"(95%: {t['d30_teste_ic_min']} a {t['d30_teste_ic_max']} dias)"},
+        {"numero": t["risco_duplo"],
+         "texto": "meses em que calor forte e ar seco caem juntos"},
     ]
 
 
@@ -669,6 +734,8 @@ def main():
     print(f"\nTendência (regressão linear, por década)\n{tend.drop(columns=['intercepto', 'inclinacao_ano']).to_string(index=False)}")
     risco = calendario_risco(r["04_mes_a_mes"])
     print(f"\nCalendário de risco\n{risco.to_string(index=False)}")
+    comp = comparar_periodos(r["03_calendario"])
+    print(f"\nAntes x depois (ano típico, permutação e bootstrap por ano)\n{comp.to_string(index=False)}")
 
     grafico_anomalia(r["02_anual"], tend)
     grafico_calendario(r["03_calendario"])
@@ -681,7 +748,7 @@ def main():
     grafico_chuva(r["04_mes_a_mes"])
     grafico_estacoes(r["07_estacoes"])
 
-    t, conclusoes = calcular_numeros(r, tend, risco, estacoes)
+    t, conclusoes = calcular_numeros(r, tend, risco, estacoes, comp)
     (RESULTADOS / "numeros.json").write_text(
         json.dumps({"texto": t, "destaques": destaques(t), "conclusoes": conclusoes},
                    ensure_ascii=False, indent=2),

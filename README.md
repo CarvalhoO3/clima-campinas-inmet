@@ -2,10 +2,12 @@
 
 Português | [English](README.en.md)
 
+Quem planeja carga de energia, irrigação ou trabalho na rua em Campinas quer saber duas coisas: as tardes estão ficando mais quentes, e em que meses do ano o calor e o ar seco apertam ao mesmo tempo?
+
 ## Resumo
 
-1. Na estação A739 (Itapira, a 60 km de Campinas), a média das temperaturas máximas subiu **1,10 °C por década** de 2008 a 2025, com intervalo de 95% de 0,62 a 1,57 °C.
-2. O ano típico passou de 25 para 33 dias com máxima de 34 °C ou mais (2008 a 2016 contra 2017 a 2025) e de 100 para 112 dias com umidade abaixo de 30%. A chuva do ano ficou parecida.
+1. Na estação A739 (Itapira, a 60 km de Campinas), a média das temperaturas máximas subiu **1,10 °C por década** de 2008 a 2025, com intervalo de 95% de 0,62 a 1,57 °C (valor-p menor que 0,001).
+2. O ano típico passou de 157 para 189 dias com máxima de 30 °C ou mais (2008 a 2016 contra 2017 a 2025; +32 dias, intervalo de 95% de +9 a +58). Os dias de 34 °C (25 para 33) e de umidade abaixo de 30% (100 para 112) também subiram, mas o teste não separa essas duas diferenças da variação comum entre anos.
 3. Setembro e outubro juntam calor forte e ar seco no mesmo mês, antes das chuvas. É a janela que energia, lavoura e entregas precisam planejar.
 
 Os gráficos, o calendário mês a mês e a seção "Planejar" estão no [painel](https://carvalhoo3.github.io/clima-campinas-inmet/painel.html).
@@ -43,8 +45,8 @@ O script mostra, ano a ano, quantas horas vieram repetidas, vazias ou fora da fa
 
 1. O `analise.py` abre cada zip sem extrair, lê só as duas estações e grava as horas num banco SQLite.
 2. Oito consultas comentadas em [`sql/`](sql/) transformam horas em dias, meses e anos: `base_dias.sql` (dia com média, máxima, mínima, umidade mínima e chuva, e a marca de dia completo), `01_cobertura.sql` (dias e meses aproveitados), `02_anual.sql` (anomalia de cada ano, dias quentes e extremos), `03_calendario.sql` (mês x ano), `04_mes_a_mes.sql` (médias por mês e a comparação dos dois períodos), `05_dias_mais_quentes.sql` (os 15 dias mais quentes, com posição geral e por ano), `06_sequencia_seca.sql` (maior sequência sem chuva por ano) e `07_estacoes.sql` (a mesma anomalia nas duas estações).
-3. Uma regressão linear em Python mede a tendência por década, com intervalo de 95% e valor-p; a distribuição t de Student está escrita no próprio script, sem scipy.
-4. Saem 9 tabelas em [`resultados/`](resultados/), 6 gráficos em [`graficos/`](graficos/), `numeros.json`, `conclusoes.md` e o `painel.html`.
+3. Uma regressão linear em Python mede a tendência por década, com intervalo de 95% e valor-p; a distribuição t de Student está escrita no próprio script, sem scipy. A comparação entre os dois períodos usa teste de permutação e bootstrap por ano (função `comparar_periodos`).
+4. Saem 10 tabelas em [`resultados/`](resultados/), 6 gráficos em [`graficos/`](graficos/), `numeros.json`, `conclusoes.md` e o `painel.html`.
 
 ## Medições
 
@@ -53,9 +55,9 @@ Bloco reescrito pelo `analise.py` a cada execução, igual a `resultados/conclus
 <!-- CONCLUSOES:INICIO -->
 1. Temperatura máxima: na estação A739 (Itapira, a 60 km de Campinas), a média das temperaturas máximas subiu +1,10 °C por década de 2008 a 2025 (regressão linear com 15 anos; intervalo de 95%: 0,62 a 1,57 °C; valor-p menor que 0,001). Os 3 anos mais quentes da série foram 2024, 2025 e 2019.
 2. A estação de Piracicaba (62 km) mostra a mesma direção: +0,81 °C por década nas máximas (95%: 0,24 a 1,39). A temperatura média subiu menos (+0,20 °C por década, 95%: -0,15 a 0,55) e a média das mínimas não subiu (-0,36 °C por década, 95%: -0,76 a 0,04): o aumento aparece nas horas mais quentes do dia.
-3. Um ano típico de 2017 a 2025 teve 189 dias com máxima de 30 °C ou mais, contra 157 em 2008 a 2016, e 33 dias de 34 °C ou mais, contra 25. Os meses que mais ganharam dias de 30 °C foram março, setembro e maio (+8,1, +6,7 e +5,0 dias por mês).
+3. Um ano típico de 2017 a 2025 teve 189 dias com máxima de 30 °C ou mais, contra 157 em 2008 a 2016 (+32 dias; intervalo bootstrap de 95%: +9 a +58; teste de permutação por ano: valor-p 0,025). Os dias de 34 °C ou mais foram de 25 para 33, mas o intervalo (-8 a +22; valor-p 0,341) inclui o zero: com 9 anos de cada lado, essa diferença cabe na variação comum entre anos. Os meses que mais ganharam dias de 30 °C foram março, setembro e maio (+8,1, +6,7 e +5,0 dias por mês).
 4. O calor extremo pesa no fim do inverno e na primavera: outubro e setembro têm mais dias de 34 °C ou mais (6,3 e 5,0 por mês, em média), e todos os 15 dias mais quentes da série caíram entre setembro e novembro. O recorde foi 39,6 °C em 26/09/2023, com umidade mínima de 18%.
-5. Umidade e chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram de 100 para 112 num ano típico, concentrados em agosto, setembro e julho (20,5, 18,4 e 16,5 dias por mês). A chuva de um ano típico ficou parecida (1.374 mm antes, 1.429 mm depois); janeiro, fevereiro, março, novembro e dezembro juntam 70% dela. A maior sequência sem chuva foi de 63 dias, de 14/06 a 15/08 de 2017.
+5. Umidade e chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram de 100 para 112 num ano típico, diferença que o teste não separa do acaso (95%: -13 a +36 dias; valor-p 0,442). Eles se concentram em agosto, setembro e julho (20,5, 18,4 e 16,5 dias por mês). A chuva de um ano típico ficou parecida (1.374 mm antes, 1.429 mm depois; valor-p 0,725); janeiro, fevereiro, março, novembro e dezembro juntam 70% dela. A maior sequência sem chuva foi de 63 dias, de 14/06 a 15/08 de 2017.
 6. Calendário de risco para planejar: calor forte em janeiro, fevereiro, setembro, outubro e dezembro; ar seco em julho, agosto, setembro e outubro; chuva forte em janeiro, fevereiro, março, novembro e dezembro. Setembro e outubro somam calor forte e ar seco no mesmo mês.
 <!-- CONCLUSOES:FIM -->
 
@@ -68,6 +70,22 @@ A regressão supõe que o erro de um ano não depende do erro do ano anterior. S
 A conta está na função `regressao` do `analise.py`, e os números saem em `resultados/08_tendencia.csv` e em `resultados/numeros.json` (`tend_max`, `tend_max_ic_min`, `tend_max_ic_max`, `tend_max_p`, `tend_max_r2`, `tend_max_autocorr`, `tend_max_dw`).
 
 ![Média das máximas de cada ano contra o normal, com reta de tendência](graficos/anomalia_anual.png)
+
+## Os dois períodos passam no teste?
+
+Comparar 2008 a 2016 com 2017 a 2025 pede outro cuidado: com 9 anos de cada lado, um ano muito quente pesa bastante na média. Para cada medida calculei a diferença do ano típico (a soma, nos 12 meses, da média do mês depois menos a média do mês antes) e fiz duas contas na função `comparar_periodos`:
+
+- teste de permutação: sorteio 10.000 vezes qual metade dos 18 anos é "antes" e qual é "depois" e vejo com que frequência a diferença sorteada fica tão grande quanto a real;
+- intervalo bootstrap de 95%: sorteio anos com reposição dentro de cada período, sempre o ano inteiro, para não separar meses que andam juntos.
+
+| Medida | Diferença no ano típico | Intervalo de 95% | Valor-p |
+|---|---|---|---|
+| Dias de 30 °C ou mais | +32 dias | +9 a +58 | 0,025 |
+| Dias de 34 °C ou mais | +8 dias | -8 a +22 | 0,341 |
+| Dias com umidade abaixo de 30% | +11 dias | -13 a +36 | 0,442 |
+| Chuva do ano | +55 mm | -237 a +356 | 0,725 |
+
+Só os dias de 30 °C passam. Os de 34 °C e os de ar seco subiram na média, mas a faixa inclui o zero. A tabela sai de `resultados/10_antes_depois.csv`, com semente fixa, e se repete a cada execução.
 
 ## Consultas SQL
 
@@ -138,10 +156,26 @@ O mesmo arquivo compara cada ano com a média dos anos anteriores usando `ROWS B
 
 O calendário completo está em `resultados/09_calendario_risco.csv` e na seção "Planejar" do painel.
 
+## Decisões que tomei
+
+- Escolhi Itapira em vez do Mirante de Santana (São Paulo), que tem série mais completa. O Mirante fica mais longe e no meio da cidade de São Paulo; para falar da região de Campinas, preferi a estação mais próxima e menos urbana, e usei Piracicaba para conferir a direção.
+- Comparei cada mês com ele mesmo nos outros anos em vez de tirar a média simples do ano. Com tantos meses sem medição, a média simples dependeria de quais meses sobraram em cada ano.
+- Deixei 2020 a 2022 fora da reta em vez de preencher os buracos com estimativa. Perdi 3 pontos, mas a reta usa só o que foi medido.
+- Escrevi a distribuição t no próprio script para não depender do scipy. Conferi o valor crítico contra uma tabela publicada da t antes de confiar nele.
+- Na primeira versão deste relatório, o resumo trazia "25 para 33 dias de 34 °C" como achado. Quando rodei o teste de permutação, o intervalo cruzou o zero. Tirei o número do topo e subi o dos dias de 30 °C, que passou no teste.
+
+## Próximos passos
+
+- Comparar com a estação do Cepagri/Unicamp, dentro de Campinas, se a série dela estiver disponível com licença aberta.
+- Contar ondas de calor (3 ou mais dias seguidos com 34 °C ou mais) em vez de dias soltos, com a mesma técnica de ilhas da consulta de sequência seca.
+- Testar a tendência das máximas com um modelo que aceite os anos faltantes sem descartá-los, como uma regressão nos meses com efeito de mês.
+- Juntar a série de consumo de energia da região, se houver dado público por mês, para ver se os meses de calor forte aparecem na carga.
+
 ## Restrições do levantamento
 
 - Itapira fica a 60 km de Campinas, em área menos urbana. O número mostra a direção da região, sem ser a medida exata da cidade.
 - 18 anos é pouco para falar em mudança do clima; o relatório descreve o que aconteceu nesse período.
+- A comparação entre os dois períodos tem 9 anos de cada lado, e por isso só diferenças grandes passam no teste.
 - 2020 a 2022 têm poucas medições e ficaram fora da reta; 2024 e 2025 têm poucos meses com chuva completa.
 - Os dados são brutos, sem a validação do INMET.
 - A média das mínimas caiu um pouco (-0,36 °C por década, intervalo de 95% de -0,76 a 0,04, que inclui o zero). Pode ser efeito do ar mais seco, que esfria mais à noite, ou troca de sensor; estes dados não separam as duas coisas.
@@ -162,3 +196,5 @@ foreach ($ano in 2008..2025) {
 Depois, `python -I analise.py` (pouco mais de 1 minuto) gera `graficos/`, `resultados/` e `painel.html` e reescreve o bloco de medições deste README. Se o `-I` der "No module named pandas", use um ambiente virtual ou rode sem ele.
 
 Ferramentas: SQL (SQLite), Python, pandas, numpy, matplotlib, HTML/CSS/JavaScript.
+
+Código sob licença [MIT](LICENSE). Os dados são do INMET, nas condições descritas em "Origem dos dados".
