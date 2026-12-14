@@ -577,11 +577,25 @@ def calcular_numeros(r, tend, risco, estacoes, comp):
     for medida, chave in [("dias_34", "d34"), ("dias_30", "d30"), ("dias_umid_30", "umid"),
                           ("chuva_mm", "chuva")]:
         c = comp[comp["medida"] == medida].iloc[0]
-        t[f"{chave}_teste_dif"] = sinal(c["diferenca_ano_tipico"], 0)
+        # uma casa decimal: as médias "antes" e "depois" são arredondadas cada uma por conta própria,
+        # e a diferença inteira podia não bater com a conta que o leitor faz
+        t[f"{chave}_teste_dif"] = sinal(c["diferenca_ano_tipico"], 1)
         t[f"{chave}_teste_ic_min"] = sinal(c["ic95_min"], 0)
         t[f"{chave}_teste_ic_max"] = sinal(c["ic95_max"], 0)
         t[f"{chave}_teste_p"] = valor_p(c["valor_p_permutacao"])
     t["sorteios"] = br(SORTEIOS, 0)
+    # 4 medidas testadas: com a correção de Bonferroni, cada uma precisa de valor-p abaixo de 0,05 / 4
+    limite = 0.05 / len(COMPARACOES)
+    p30 = comp.loc[comp["medida"] == "dias_30", "valor_p_permutacao"].iloc[0]
+    t["n_testes"] = len(COMPARACOES)
+    t["limite_bonferroni"] = br(limite, 4)
+    t["d30_bonferroni"] = (f"passa também na correção para {len(COMPARACOES)} testes (limite {br(limite, 4)})"
+                           if p30 < limite else
+                           f"não passa na correção para {len(COMPARACOES)} testes (limite {br(limite, 4)})")
+    passam = comp[comp["valor_p_permutacao"] < 0.05]["medida"].tolist()
+    t["passam_5"] = ("só a dos dias de 30 °C passa" if passam == ["dias_30"]
+                     else f"{len(passam)} passam")
+    t["tend_med_frase"] = ("subiu" if tmed["ic95_min"] > 0 else "não mudou de forma clara")
     conclusoes = [
         f"Temperatura máxima: na estação {t['estacao']} ({t['estacao_nome']}, a {t['estacao_dist']} km "
         f"de Campinas), a média das temperaturas máximas subiu {t['tend_max']} °C por década de "
@@ -590,14 +604,16 @@ def calcular_numeros(r, tend, risco, estacoes, comp):
         f"Os 3 anos mais quentes da série foram {t['anos_quentes']}.",
         f"A estação de {t['estacao2_nome']} ({t['estacao2_dist']} km) mostra a mesma direção: "
         f"{t['tend_max2']} °C por década nas máximas (95%: {t['tend_max2_ic_min']} a "
-        f"{t['tend_max2_ic_max']}). A temperatura média subiu menos ({t['tend_med']} °C por década, "
-        f"95%: {t['tend_med_ic_min']} a {t['tend_med_ic_max']}) e a média das mínimas não subiu "
-        f"({t['tend_min']} °C por década, 95%: {t['tend_min_ic_min']} a {t['tend_min_ic_max']}): "
-        f"o aumento aparece nas horas mais quentes do dia.",
+        f"{t['tend_max2_ic_max']}). A temperatura média {t['tend_med_frase']} ({t['tend_med']} °C por "
+        f"década; 95%: {t['tend_med_ic_min']} a {t['tend_med_ic_max']}) e a média das mínimas não subiu "
+        f"({t['tend_min']} °C por década; 95%: {t['tend_min_ic_min']} a {t['tend_min_ic_max']}).",
         f"Um ano típico de 2017 a 2025 teve {t['d30_depois']} dias com máxima de 30 °C ou mais, "
         f"contra {t['d30_antes']} em 2008 a 2016 ({t['d30_teste_dif']} dias; intervalo bootstrap de "
         f"95%: {t['d30_teste_ic_min']} a {t['d30_teste_ic_max']}; teste de permutação por ano: valor-p "
-        f"{t['d30_teste_p']}). Os dias de 34 °C ou mais foram de {t['d34_antes']} para "
+        f"{t['d30_teste_p']}). Testei {t['n_testes']} medidas, e {t['passam_5']} a 5%; "
+        f"essa diferença {t['d30_bonferroni']}. O número combina com a subida das máximas, "
+        f"sem ser uma prova à parte. "
+        f"Os dias de 34 °C ou mais foram de {t['d34_antes']} para "
         f"{t['d34_depois']}, mas o intervalo ({t['d34_teste_ic_min']} a {t['d34_teste_ic_max']}; "
         f"valor-p {t['d34_teste_p']}) inclui o zero: com 9 anos de cada lado, essa diferença cabe "
         f"na variação comum entre anos. Os meses que mais ganharam dias de 30 °C foram {t['meses_mais_30']} "
@@ -703,7 +719,8 @@ def destaques(t):
          "texto": f"por década na média das máximas, perto de Campinas ({t['periodo']})"},
         {"numero": f"{t['d30_antes']} → {t['d30_depois']}",
          "texto": "dias de 30 °C ou mais num ano típico, 2008-2016 contra 2017-2025 "
-                  f"(95%: {t['d30_teste_ic_min']} a {t['d30_teste_ic_max']} dias)"},
+                  f"(95%: {t['d30_teste_ic_min']} a {t['d30_teste_ic_max']} dias; valor-p {t['d30_teste_p']}, "
+                  f"que {t['d30_bonferroni']})"},
         {"numero": t["risco_duplo"],
          "texto": "meses em que calor forte e ar seco caem juntos"},
     ]

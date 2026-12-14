@@ -358,8 +358,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
 
     <ul class="indicadores" aria-label="Indicadores do período">
       <li><span class="ind-rotulo">Média das máximas</span><span class="ind-valor">$tend_max °C<small>por década</small></span><span class="ind-contexto">Intervalo de 95%: $tend_max_ic_min a $tend_max_ic_max °C. Em $estacao2_nome: $tend_max2 °C.</span></li>
-      <li><span class="ind-rotulo">Dias de 30 °C ou mais</span><span class="ind-valor">$d30_depois<small>por ano</small></span><span class="ind-contexto">Ano típico de 2017 a 2025. Eram $d30_antes de 2008 a 2016 (95%: $d30_teste_ic_min a $d30_teste_ic_max dias).</span></li>
-      <li><span class="ind-rotulo">Dias de 34 °C ou mais</span><span class="ind-valor">$d34_depois<small>por ano</small></span><span class="ind-contexto">Eram $d34_antes. Diferença dentro da variação entre anos (valor-p $d34_teste_p). O pico fica em $pico34.</span></li>
+      <li><span class="ind-rotulo">Dias de 30 °C ou mais</span><span class="ind-valor">$d30_depois<small>por ano</small></span><span class="ind-contexto">Ano típico de 2017 a 2025. Eram $d30_antes de 2008 a 2016 (95%: $d30_teste_ic_min a $d30_teste_ic_max dias; valor-p $d30_teste_p, que $d30_bonferroni).</span></li>
       <li><span class="ind-rotulo">Dias de ar seco</span><span class="ind-valor">$umid_depois<small>por ano</small></span><span class="ind-contexto">Umidade mínima abaixo de 30%, nível de atenção. Eram $umid_antes; diferença dentro da variação entre anos (valor-p $umid_teste_p).</span></li>
       <li><span class="ind-rotulo">Dia mais quente da série</span><span class="ind-valor">$dia_quente_temp<small>°C</small></span><span class="ind-contexto">Em $dia_quente, com umidade mínima de $dia_quente_umid%.</span></li>
     </ul>
@@ -370,7 +369,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
       <span class="num">Pergunta 1</span>
       <h2 id="s1">Está ficando mais quente?</h2>
       <p class="resposta">Sim. A média das máximas subiu <strong>$tend_max_abs °C por década</strong> (intervalo de 95%: $tend_max_ic_min a $tend_max_ic_max). Os 3 anos mais quentes foram $anos_quentes.</p>
-      <p class="apoio">A estação de $estacao2_nome, a $estacao2_dist km, mostra a mesma direção ($tend_max2 °C por década). A temperatura média subiu menos ($tend_med °C) e a média das mínimas não subiu ($tend_min °C).</p>
+      <p class="apoio">A estação de $estacao2_nome, a $estacao2_dist km, mostra a mesma direção ($tend_max2 °C por década). A temperatura média $tend_med_frase ($tend_med °C por década; 95%: $tend_med_ic_min a $tend_med_ic_max) e a média das mínimas não subiu ($tend_min °C).</p>
     </div>
     <div class="painel">
       <div class="painel-topo so-com-js">
@@ -479,8 +478,8 @@ details.ver-tabela summary:hover { text-decoration: underline; }
         <div><dt>Estação</dt><dd>Campinas não tem estação automática do INMET. Usei a $estacao ($estacao_nome), a $estacao_dist km do centro de Campinas e a $estacao_alt m de altitude, a mais próxima com série longa. A $estacao2 ($estacao2_nome, $estacao2_dist km) serve de conferência.</dd></div>
         <div><dt>Período</dt><dd>$periodo, $n_anos arquivos anuais. Hora convertida de UTC para a de Brasília (UTC-3).</dd></div>
         <div><dt>Falhas</dt><dd>Dia completo: 20 horas medidas ou mais (chuva: 24). Mês aproveitado: 80% dos dias completos. Foram $meses_ok de $meses_total meses. Ano na tendência: 8 meses ou mais; ficaram de fora $anos_fora.</dd></div>
-        <div><dt>Antes e depois</dt><dd>As diferenças entre 2008 a 2016 e 2017 a 2025 passam por um teste de permutação ($sorteios sorteios dos 18 anos em dois grupos de 9) e por um intervalo bootstrap que sorteia anos inteiros. Dias de 30 °C: $d30_teste_dif dias, valor-p $d30_teste_p. Dias de 34 °C e de ar seco: valor-p $d34_teste_p e $umid_teste_p.</dd></div>
-        <div><dt>Cuidados</dt><dd>Cada mês é comparado com ele mesmo nos outros anos, para um mês que faltou não puxar a média. São dados brutos, sem validação do INMET. Itapira não é Campinas: o número mostra a direção da região. "Antes" e "depois" são médias de 9 anos e variam bastante de um ano para outro.</dd></div>
+        <div><dt>Antes e depois</dt><dd>As diferenças entre 2008 a 2016 e 2017 a 2025 passam por um teste de permutação ($sorteios sorteios dos 18 anos em dois grupos de 9) e por um intervalo bootstrap que sorteia anos inteiros. Foram $n_testes medidas testadas. Dias de 30 °C: $d30_teste_dif dias, valor-p $d30_teste_p, que $d30_bonferroni; o número combina com a subida das máximas, sem ser uma prova à parte. Dias de 34 °C, de ar seco e chuva: valor-p $d34_teste_p, $umid_teste_p e $chuva_teste_p. Dias de calor, de ar seco e chuva de cada mês são proporcionais aos dias medidos e levados ao mês inteiro.</dd></div>
+        <div><dt>Cuidados</dt><dd>Cada mês é comparado com ele mesmo nos outros anos, para um mês que faltou não puxar a média. São dados brutos, sem validação do INMET. Itapira fica a $estacao_dist km de Campinas, então o número mostra a direção da região. "Antes" e "depois" são médias de 9 anos e variam bastante de um ano para outro.</dd></div>
       </dl>
       <div class="acoes">
         <a class="botao botao-principal" href="https://github.com/CarvalhoO3/clima-campinas-inmet">Ver o código no GitHub</a>
@@ -490,7 +489,7 @@ details.ver-tabela summary:hover { text-decoration: underline; }
   </section>
 
   <footer class="rodape">
-    <p>Fonte: INMET, dados históricos das estações automáticas, dados abertos (Decreto 8.777/2016). Análise de dados históricos; não é previsão do tempo.</p>
+    <p>Fonte: INMET, dados históricos das estações automáticas, dados abertos (Decreto 8.777/2016). Análise de dados históricos de $periodo.</p>
     <p>Luan Carvalho · SQL (SQLite) · Python (pandas, matplotlib)</p>
   </footer>
 </main>

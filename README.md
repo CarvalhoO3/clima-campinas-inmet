@@ -7,7 +7,7 @@ Quem planeja carga de energia, irrigação ou trabalho na rua em Campinas quer s
 ## Resumo
 
 1. Na estação A739 (Itapira, a 60 km de Campinas), a média das temperaturas máximas subiu **1,10 °C por década** de 2008 a 2025, com intervalo de 95% de 0,62 a 1,57 °C (valor-p menor que 0,001).
-2. O ano típico passou de 157 para 189 dias com máxima de 30 °C ou mais (2008 a 2016 contra 2017 a 2025; +32 dias, intervalo de 95% de +9 a +58). Os dias de 34 °C (25 para 33) e de umidade abaixo de 30% (100 para 112) também subiram, mas o teste não separa essas duas diferenças da variação comum entre anos.
+2. O ano típico passou de 157 para 190 dias com máxima de 30 °C ou mais (2008 a 2016 contra 2017 a 2025; intervalo de 95% de +10 a +59 dias; valor-p 0,021). Das 4 medidas que comparei entre os dois períodos, só essa passa a 5%, e ela não passa na correção para 4 testes (limite 0,0125). Por isso leio o número como coerente com a subida das máximas, sem ser uma prova à parte.
 3. Setembro e outubro juntam calor forte e ar seco no mesmo mês, antes das chuvas. É a janela que energia, lavoura e entregas precisam planejar.
 
 Os gráficos, o calendário mês a mês e a seção "Planejar" estão no [painel](https://carvalhoo3.github.io/clima-campinas-inmet/painel.html).
@@ -37,6 +37,7 @@ Estação automática fica dias ou meses sem medir. Se a conta ignorar isso, um 
 | Comparação | a média das máximas de cada mês contra a média do mesmo mês em todos os anos (a anomalia); o valor do ano é a média das anomalias dos meses aproveitados |
 | Ano na tendência | 8 meses aproveitados ou mais; 2020, 2021 e 2022 ficaram de fora, com a estação parada boa parte do tempo |
 | Antes e depois | 2008 a 2016 contra 2017 a 2025, mês a mês, cada mês com a média dos anos em que foi aproveitado; o ano típico soma os 12 meses |
+| Dias faltando no mês | num mês aproveitado, dias de calor, de ar seco e a chuva são proporcionais aos dias medidos e levados ao mês inteiro (contagem / dias medidos x dias do mês) |
 | Leitura impossível | chuva acima de 150 mm numa hora, temperatura fora de -5 a 45 °C ou umidade fora de 1 a 100% viram vazio |
 
 O script mostra, ano a ano, quantas horas vieram repetidas, vazias ou fora da faixa.
@@ -54,10 +55,10 @@ Bloco reescrito pelo `analise.py` a cada execução, igual a `resultados/conclus
 
 <!-- CONCLUSOES:INICIO -->
 1. Temperatura máxima: na estação A739 (Itapira, a 60 km de Campinas), a média das temperaturas máximas subiu +1,10 °C por década de 2008 a 2025 (regressão linear com 15 anos; intervalo de 95%: 0,62 a 1,57 °C; valor-p menor que 0,001). Os 3 anos mais quentes da série foram 2024, 2025 e 2019.
-2. A estação de Piracicaba (62 km) mostra a mesma direção: +0,81 °C por década nas máximas (95%: 0,24 a 1,39). A temperatura média subiu menos (+0,20 °C por década, 95%: -0,15 a 0,55) e a média das mínimas não subiu (-0,36 °C por década, 95%: -0,76 a 0,04): o aumento aparece nas horas mais quentes do dia.
-3. Um ano típico de 2017 a 2025 teve 189 dias com máxima de 30 °C ou mais, contra 157 em 2008 a 2016 (+32 dias; intervalo bootstrap de 95%: +9 a +58; teste de permutação por ano: valor-p 0,025). Os dias de 34 °C ou mais foram de 25 para 33, mas o intervalo (-8 a +22; valor-p 0,341) inclui o zero: com 9 anos de cada lado, essa diferença cabe na variação comum entre anos. Os meses que mais ganharam dias de 30 °C foram março, setembro e maio (+8,1, +6,7 e +5,0 dias por mês).
+2. A estação de Piracicaba (62 km) mostra a mesma direção: +0,81 °C por década nas máximas (95%: 0,24 a 1,39). A temperatura média não mudou de forma clara (+0,20 °C por década; 95%: -0,15 a 0,55) e a média das mínimas não subiu (-0,36 °C por década; 95%: -0,76 a 0,04).
+3. Um ano típico de 2017 a 2025 teve 190 dias com máxima de 30 °C ou mais, contra 157 em 2008 a 2016 (+33,0 dias; intervalo bootstrap de 95%: +10 a +59; teste de permutação por ano: valor-p 0,021). Testei 4 medidas, e só a dos dias de 30 °C passa a 5%; essa diferença não passa na correção para 4 testes (limite 0,0125). O número combina com a subida das máximas, sem ser uma prova à parte. Os dias de 34 °C ou mais foram de 25 para 33, mas o intervalo (-7 a +22; valor-p 0,327) inclui o zero: com 9 anos de cada lado, essa diferença cabe na variação comum entre anos. Os meses que mais ganharam dias de 30 °C foram março, setembro e maio (+7,9, +6,9 e +5,2 dias por mês).
 4. O calor extremo pesa no fim do inverno e na primavera: outubro e setembro têm mais dias de 34 °C ou mais (6,3 e 5,0 por mês, em média), e todos os 15 dias mais quentes da série caíram entre setembro e novembro. O recorde foi 39,6 °C em 26/09/2023, com umidade mínima de 18%.
-5. Umidade e chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram de 100 para 112 num ano típico, diferença que o teste não separa do acaso (95%: -13 a +36 dias; valor-p 0,442). Eles se concentram em agosto, setembro e julho (20,5, 18,4 e 16,5 dias por mês). A chuva de um ano típico ficou parecida (1.374 mm antes, 1.429 mm depois; valor-p 0,725); janeiro, fevereiro, março, novembro e dezembro juntam 70% dela. A maior sequência sem chuva foi de 63 dias, de 14/06 a 15/08 de 2017.
+5. Umidade e chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram de 101 para 113 num ano típico, diferença que o teste não separa do acaso (95%: -12 a +37 dias; valor-p 0,417). Eles se concentram em agosto, setembro e julho (20,5, 18,4 e 16,5 dias por mês). A chuva de um ano típico ficou parecida (1.387 mm antes, 1.443 mm depois; valor-p 0,724); janeiro, fevereiro, março, novembro e dezembro juntam 70% dela. A maior sequência sem chuva foi de 63 dias, de 14/06 a 15/08 de 2017.
 6. Calendário de risco para planejar: calor forte em janeiro, fevereiro, setembro, outubro e dezembro; ar seco em julho, agosto, setembro e outubro; chuva forte em janeiro, fevereiro, março, novembro e dezembro. Setembro e outubro somam calor forte e ar seco no mesmo mês.
 <!-- CONCLUSOES:FIM -->
 
@@ -80,12 +81,16 @@ Comparar 2008 a 2016 com 2017 a 2025 pede outro cuidado: com 9 anos de cada lado
 
 | Medida | Diferença no ano típico | Intervalo de 95% | Valor-p |
 |---|---|---|---|
-| Dias de 30 °C ou mais | +32 dias | +9 a +58 | 0,025 |
-| Dias de 34 °C ou mais | +8 dias | -8 a +22 | 0,341 |
-| Dias com umidade abaixo de 30% | +11 dias | -13 a +36 | 0,442 |
-| Chuva do ano | +55 mm | -237 a +356 | 0,725 |
+| Dias de 30 °C ou mais | +33,0 dias | +10 a +59 | 0,021 |
+| Dias de 34 °C ou mais | +7,7 dias | -7 a +22 | 0,327 |
+| Dias com umidade abaixo de 30% | +12,1 dias | -12 a +37 | 0,417 |
+| Chuva do ano | +56,0 mm | -240 a +363 | 0,724 |
 
-Só os dias de 30 °C passam. Os de 34 °C e os de ar seco subiram na média, mas a faixa inclui o zero. A tabela sai de `resultados/10_antes_depois.csv`, com semente fixa, e se repete a cada execução.
+A diferença vem dos valores sem arredondar; por isso pode não bater com a conta feita com as médias arredondadas do texto.
+
+Foram 4 testes. Só os dias de 30 °C passam a 5%. Quanto mais testes, maior a chance de um passar por acaso; a correção de Bonferroni pede valor-p abaixo de 0,05 / 4 = 0,0125, e 0,021 não passa. Os de 34 °C e os de ar seco subiram na média, mas a faixa inclui o zero. A tabela sai de `resultados/10_antes_depois.csv`, com semente fixa, e se repete a cada execução.
+
+Um mês aproveitado pode ter até 20% dos dias sem medição. Para isso não puxar a comparação, cada contagem do mês é levada ao mês inteiro. Comparei com a versão anterior, que usava as somas cruas: os números mudaram pouco, e a direção, os testes que passam a 5% e o calendário de risco ficaram os mesmos.
 
 ## Consultas SQL
 
@@ -162,7 +167,7 @@ O calendário completo está em `resultados/09_calendario_risco.csv` e na seçã
 - Comparei cada mês com ele mesmo nos outros anos em vez de tirar a média simples do ano. Com tantos meses sem medição, a média simples dependeria de quais meses sobraram em cada ano.
 - Deixei 2020 a 2022 fora da reta em vez de preencher os buracos com estimativa. Perdi 3 pontos, mas a reta usa só o que foi medido.
 - Escrevi a distribuição t no próprio script para não depender do scipy. Conferi o valor crítico contra uma tabela publicada da t antes de confiar nele.
-- Na primeira versão deste relatório, o resumo trazia "25 para 33 dias de 34 °C" como achado. Quando rodei o teste de permutação, o intervalo cruzou o zero. Tirei o número do topo e subi o dos dias de 30 °C, que passou no teste.
+- Na primeira versão deste relatório, o resumo trazia "25 para 33 dias de 34 °C" como achado. Quando rodei o teste de permutação, o intervalo cruzou o zero, e tirei esse número do resumo; ele fica só nas medições e na tabela de testes. Coloquei no lugar os dias de 30 °C, escolhidos depois de ver o resultado do teste. Como foram 4 medidas testadas e essa não passa na correção para 4 testes, ela aparece como coerente com a subida das máximas, e a tendência das máximas segue como o achado principal.
 
 ## Próximos passos
 

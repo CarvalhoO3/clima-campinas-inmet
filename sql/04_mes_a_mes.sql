@@ -1,6 +1,8 @@
 -- Como é cada mês do ano, em média, e como mudou entre a primeira e a segunda metade da série.
 -- Usa só meses aproveitados (80% dos dias completos). Os números são médias por mês:
 -- "dias_30" = quantos dias com máxima de 30 °C ou mais um mês daquele tipo costuma ter.
+-- Um mês aproveitado pode ter até 20% dos dias sem medição: as contagens e a chuva de cada mês
+-- são proporcionais aos dias medidos e levadas ao mês inteiro, para os dois períodos ficarem comparáveis.
 -- Períodos: 2008 a 2016 (antes) e 2017 a 2025 (depois), 9 anos cada.
 WITH meses AS (
     SELECT
@@ -12,10 +14,11 @@ WITH meses AS (
         COUNT(chuva)                 AS dias_chuva,
         AVG(temp_max)                AS media_das_maximas,
         AVG(temp_media)              AS temp_media,
-        SUM(temp_max >= 30)          AS dias_30,
-        SUM(temp_max >= 34)          AS dias_34,
-        SUM(umid_min < 30)           AS dias_umid_30,
-        SUM(chuva)                   AS chuva_mm
+        -- contagens e chuva levadas ao mês inteiro: (valor nos dias medidos / dias medidos) x dias do mês
+        SUM(temp_max >= 30) * 1.0 * COUNT(*) / COUNT(temp_max) AS dias_30,
+        SUM(temp_max >= 34) * 1.0 * COUNT(*) / COUNT(temp_max) AS dias_34,
+        SUM(umid_min < 30)  * 1.0 * COUNT(*) / COUNT(umid_min) AS dias_umid_30,
+        SUM(chuva)          * 1.0 * COUNT(*) / COUNT(chuva)    AS chuva_mm
     FROM dias
     WHERE estacao = :estacao
     GROUP BY ano, mes
