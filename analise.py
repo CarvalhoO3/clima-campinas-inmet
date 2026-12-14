@@ -526,7 +526,7 @@ def calcular_numeros(r, tend, risco, estacoes):
         "risco_chuva": lista_pt(risco[risco["alertas"].str.contains("chuva")]["nome"]),
     }
     conclusoes = [
-        f"Mais quente, sim: na estação {t['estacao']} ({t['estacao_nome']}, a {t['estacao_dist']} km "
+        f"Temperatura máxima: na estação {t['estacao']} ({t['estacao_nome']}, a {t['estacao_dist']} km "
         f"de Campinas), a média das temperaturas máximas subiu {t['tend_max']} °C por década de "
         f"{t['periodo']} (regressão linear com {t['n_anos_tendencia']} anos; intervalo de 95%: "
         f"{t['tend_max_ic_min']} a {t['tend_max_ic_max']} °C; valor-p {t['tend_max_p']}). "
@@ -545,7 +545,7 @@ def calcular_numeros(r, tend, risco, estacoes):
         f"34 °C ou mais ({t['pico34_dias']} por mês, em média), e {t['quentes_primavera']} "
         f"dias mais quentes da série caíram entre setembro e novembro. O recorde foi "
         f"{t['dia_quente_temp']} °C em {t['dia_quente']}, com umidade mínima de {t['dia_quente_umid']}%.",
-        f"Mais seco no ar, não na chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram "
+        f"Umidade e chuva: os dias com umidade abaixo de 30% (nível de atenção) passaram "
         f"de {t['umid_antes']} para {t['umid_depois']} num ano típico, concentrados em {t['pico_umid']} "
         f"({t['pico_umid_dias']} dias por mês). A chuva de um ano típico ficou parecida "
         f"({t['chuva_antes']} mm antes, {t['chuva_depois']} mm depois); {t['chuvosos']} juntam "
